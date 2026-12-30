@@ -1,0 +1,2903 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>RepMate — Every rep moves you forward</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Three.js r128 for live 3D transparent animated companions -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
+  <style>
+    /* =====================================================================
+       REPMATE DESIGN TOKENS & RESET
+       Exact Round 2 dark-and-lime palette
+    ===================================================================== */
+    :root {
+      --bg: #050706;
+      --glow: #101A10;
+      --card-top: #151F16;
+      --card-bot: #0E1410;
+      --card-grad: linear-gradient(165deg, #151F16 0%, #0E1410 100%);
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --accent: #B7FF00;
+      --accent-soft: rgba(183, 255, 0, 0.14);
+      --accent-border: rgba(183, 255, 0, 0.45);
+      --accent-text: #101800;
+      --text: #F4F7F2;
+      --text-sec: #A4AEA5;
+      --ring-track: #2A332C;
+      --radius-card: 18px;
+      --radius-btn: 14px;
+      --radius-pill: 999px;
+      --font: 'Gilroy', 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      line-height: 1.45;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #ambient-glow {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        radial-gradient(62% 40% at 50% -10%, var(--glow) 0%, rgba(16, 26, 16, 0.5) 48%, transparent 100%),
+        radial-gradient(30% 26% at 86% 6%, rgba(183, 255, 0, 0.04) 0%, transparent 72%);
+    }
+
+    button, input, select {
+      font-family: inherit;
+      color: inherit;
+    }
+    button {
+      border: none;
+      background: none;
+      cursor: pointer;
+    }
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .hidden { display: none !important; }
+
+    /* =====================================================================
+       DESKTOP STICKY NAVBAR (>=960px default only)
+       Contains ONLY: Brand, Nav Pills, Mobile View toggle, Single Profile Avatar
+    ===================================================================== */
+    #desktop-nav {
+      display: none;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      width: 100%;
+      height: 68px;
+      background: rgba(5, 7, 6, 0.82);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border);
+    }
+    .desktop-nav-inner {
+      max-width: 1120px;
+      height: 100%;
+      margin: 0 auto;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand-mark {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: var(--text);
+    }
+    .brand-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px rgba(183, 255, 0, 0.5);
+      flex-shrink: 0;
+    }
+    .desktop-nav-pills {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      border-radius: var(--radius-pill);
+      background: rgba(21, 31, 22, 0.72);
+      border: 1px solid var(--border);
+    }
+    .desk-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 17px;
+      border-radius: var(--radius-pill);
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-sec);
+      transition: all 0.16s ease;
+    }
+    .desk-tab:hover { color: var(--text); }
+    .desk-tab.active {
+      background: var(--accent);
+      color: var(--accent-text);
+    }
+    .desk-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .preview-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 14px;
+      border-radius: var(--radius-pill);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-sec);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      transition: all 0.16s ease;
+      white-space: nowrap;
+    }
+    .preview-btn:hover {
+      color: var(--accent);
+      border-color: var(--accent-border);
+      background: var(--accent-soft);
+    }
+    /* Consistent circular lime-tinted initials profile avatar */
+    .avatar-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 12px 4px 4px;
+      border-radius: var(--radius-pill);
+      background: rgba(21, 31, 22, 0.85);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      transition: border-color 0.16s ease;
+    }
+    .avatar-btn:hover { border-color: var(--accent-border); }
+    .avatar-btn.icon-only {
+      padding: 0;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      justify-content: center;
+      border-color: var(--accent-border);
+      background: var(--accent-soft);
+    }
+    .avatar-initial {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--accent);
+      font-size: 12.5px;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .avatar-btn.icon-only .avatar-initial {
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: transparent;
+    }
+
+    /* Slim floating pill bar OUTSIDE 410px mobile preview frame */
+    #exit-preview-bar {
+      display: none;
+      width: 100%;
+      justify-content: center;
+      padding: 14px 16px 0;
+      position: relative;
+      z-index: 60;
+    }
+    #btn-exit-preview {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 18px;
+      border-radius: var(--radius-pill);
+      background: #151F16;
+      border: 1px solid var(--accent-border);
+      color: var(--accent);
+      font-size: 12.5px;
+      font-weight: 800;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+      transition: filter 0.15s ease;
+    }
+    #btn-exit-preview:hover { filter: brightness(1.08); }
+
+    /* =====================================================================
+       MOBILE COMPACT HEADER (Brand + ONE Day X pill + ONE Avatar)
+    ===================================================================== */
+    #mobile-header {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px 8px;
+    }
+    .mobile-header-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .day-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 11px;
+      border-radius: var(--radius-pill);
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      white-space: nowrap;
+    }
+
+    /* =====================================================================
+       APP SHELL & RESPONSIVE RULES
+    ===================================================================== */
+    #app-shell {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      min-height: 100dvh;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .view {
+      display: none;
+      flex-direction: column;
+      flex: 1;
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 16px 16px 32px;
+      animation: viewIn 0.25s var(--ease);
+    }
+    .view.active { display: flex; }
+    .view.has-nav { padding-bottom: 106px; }
+    @keyframes viewIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Desktop default (>=960px, not in mobile preview) */
+    @media (min-width: 960px) {
+      body:not(.mobile-preview) #desktop-nav.show { display: block; }
+      body:not(.mobile-preview) #mobile-header { display: none !important; }
+      body:not(.mobile-preview) #bottom-nav { display: none !important; }
+      body:not(.mobile-preview) .view { padding: 28px 24px 48px; }
+      body:not(.mobile-preview) .view.has-nav { padding-bottom: 48px; }
+      body:not(.mobile-preview) #home-day-pill-desk { display: inline-flex; }
+    }
+
+    /* Mobile (<960px) */
+    @media (max-width: 959px) {
+      #desktop-nav { display: none !important; }
+      #home-day-pill-desk { display: none !important; }
+      #mobile-header.show { display: flex; }
+      #bottom-nav.show { display: flex; }
+    }
+
+    /* Desktop Mobile Preview Mode (centered 410px frame, full desktop navbar HIDDEN) */
+    body.mobile-preview {
+      background: #020302;
+    }
+    body.mobile-preview #desktop-nav { display: none !important; }
+    body.mobile-preview #exit-preview-bar { display: flex; }
+    body.mobile-preview #app-shell {
+      max-width: 410px;
+      min-height: 760px;
+      margin: 14px auto 32px;
+      background:
+        radial-gradient(90% 34% at 50% 0%, var(--glow) 0%, transparent 100%),
+        var(--bg);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      border-radius: 26px;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.8);
+      overflow: hidden;
+      position: relative;
+    }
+    body.mobile-preview #mobile-header.show { display: flex; }
+    body.mobile-preview #home-day-pill-desk { display: none !important; }
+    body.mobile-preview #bottom-nav.show {
+      display: flex;
+      position: sticky;
+      bottom: 14px;
+      left: auto;
+      transform: none;
+      margin: auto auto 14px;
+    }
+    body.mobile-preview .view { padding: 12px 16px 28px; }
+    body.mobile-preview .view.has-nav { padding-bottom: 24px; }
+    body.mobile-preview .home-grid,
+    body.mobile-preview .workout-split,
+    body.mobile-preview .friends-layout,
+    body.mobile-preview .onboarding-shell,
+    body.mobile-preview .progress-bottom-grid {
+      grid-template-columns: 1fr !important;
+    }
+    body.mobile-preview .onboarding-intro { display: none !important; }
+    body.mobile-preview .prog-kpis { grid-template-columns: repeat(2, 1fr) !important; }
+    body.mobile-preview .hero-ring-wrap { width: 264px; height: 264px; }
+    body.mobile-preview .hero-mascot-box { width: 136px; height: 136px; }
+    body.mobile-preview .wk-stage canvas { width: 204px; height: 204px; }
+
+    /* =====================================================================
+       TYPOGRAPHY, CARDS, BUTTONS & INPUTS
+    ===================================================================== */
+    h1 {
+      font-size: clamp(24px, 3vw, 32px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+    }
+    h2 {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    h3 {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+    .subtitle {
+      font-size: 13.5px;
+      color: var(--text-sec);
+      font-weight: 500;
+    }
+    .card {
+      background: var(--card-grad);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      padding: 18px;
+    }
+    .btn-primary {
+      width: 100%;
+      min-height: 50px;
+      padding: 12px 18px;
+      border-radius: var(--radius-btn);
+      background: var(--accent);
+      color: var(--accent-text);
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.14s ease, filter 0.16s ease, box-shadow 0.2s ease;
+    }
+    .btn-primary:hover {
+      filter: brightness(1.06);
+      box-shadow: 0 6px 22px rgba(183, 255, 0, 0.2);
+    }
+    .btn-primary:active { transform: scale(0.98); }
+
+    .btn-secondary {
+      width: 100%;
+      min-height: 46px;
+      padding: 11px 16px;
+      border-radius: var(--radius-btn);
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background 0.16s ease, border-color 0.16s ease;
+    }
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.07);
+      border-color: rgba(255, 255, 255, 0.26);
+    }
+
+    .pill-lime {
+      padding: 7px 14px;
+      border-radius: var(--radius-pill);
+      background: var(--accent);
+      color: var(--accent-text);
+      font-size: 12.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      transition: filter 0.15s ease, transform 0.12s ease;
+    }
+    .pill-lime:hover { filter: brightness(1.06); }
+    .pill-lime:active { transform: scale(0.96); }
+
+    .pill-dark {
+      padding: 7px 14px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .pill-dark:hover { border-color: var(--accent-border); color: var(--accent); }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .icon-btn:hover { border-color: rgba(255, 255, 255, 0.3); }
+
+    .field { margin-bottom: 14px; }
+    .label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-sec);
+      margin-bottom: 6px;
+    }
+    .opt-tag {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-sec);
+      background: rgba(255, 255, 255, 0.06);
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+    }
+    .input, .select-input {
+      width: 100%;
+      height: 46px;
+      border-radius: 13px;
+      border: 1px solid var(--border-strong);
+      background: rgba(5, 7, 6, 0.78);
+      color: var(--text);
+      font-size: 14.5px;
+      font-weight: 600;
+      padding: 0 13px;
+      outline: none;
+    }
+    .input:focus, .select-input:focus { border-color: var(--accent); }
+    .input::placeholder { color: rgba(164, 174, 165, 0.5); font-weight: 500; }
+    .input-row { display: flex; gap: 8px; align-items: center; }
+    .conv-hint {
+      font-size: 11.5px;
+      color: var(--text-sec);
+      margin-top: 5px;
+      min-height: 16px;
+    }
+
+    .dob-btn {
+      width: 100%;
+      height: 46px;
+      border-radius: 13px;
+      border: 1px solid var(--border-strong);
+      background: rgba(5, 7, 6, 0.78);
+      color: var(--text);
+      font-size: 14.5px;
+      font-weight: 600;
+      padding: 0 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      text-align: left;
+    }
+    .dob-btn.placeholder { color: rgba(164, 174, 165, 0.5); font-weight: 500; }
+    .dob-btn:hover { border-color: var(--accent-border); }
+
+    .unit-toggle {
+      display: inline-flex;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 3px;
+      flex-shrink: 0;
+    }
+    .unit-btn {
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-sec);
+      white-space: nowrap;
+    }
+    .unit-btn.active {
+      background: var(--accent);
+      color: var(--accent-text);
+    }
+
+    /* Pure transparent mascot canvas: NO white box, NO circle, NO halo, NO pedestal */
+    canvas.mascot-canvas {
+      background: transparent !important;
+      display: block;
+      touch-action: pan-y;
+    }
+    canvas.mascot-orbit {
+      cursor: grab;
+      touch-action: none;
+    }
+    canvas.mascot-orbit:active { cursor: grabbing; }
+
+    /* =====================================================================
+       ONBOARDING (Step 1 About You -> Step 2 Routine -> Step 3 Companion)
+    ===================================================================== */
+    .onboarding-shell {
+      display: grid;
+      grid-template-columns: 0.95fr 1.05fr;
+      gap: 40px;
+      align-items: center;
+      min-height: calc(100dvh - 80px);
+    }
+    .onboarding-intro {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .onboarding-intro h1 {
+      font-size: clamp(32px, 4vw, 44px);
+      line-height: 1.08;
+    }
+    .ob-card {
+      width: 100%;
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+    .ob-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .ob-track {
+      flex: 1;
+      height: 5px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+    }
+    .ob-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: var(--radius-pill);
+      transition: width 0.3s var(--ease);
+    }
+    .opt-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .opt-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .pill-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .opt-card {
+      background: rgba(5, 7, 6, 0.6);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px 8px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: all 0.16s ease;
+    }
+    .opt-card:hover { border-color: var(--border-strong); }
+    .opt-card.selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .opt-card .t { font-size: 13px; font-weight: 700; }
+    .opt-card .s { font-size: 11px; color: var(--text-sec); }
+
+    .sel-pill {
+      height: 42px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border);
+      background: rgba(5, 7, 6, 0.6);
+      font-size: 13px;
+      font-weight: 700;
+      transition: all 0.15s ease;
+    }
+    .sel-pill:hover { border-color: var(--border-strong); }
+    .sel-pill.selected {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-text);
+    }
+
+    .mascot-sel-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .mascot-card {
+      position: relative;
+      background: var(--card-top);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 8px 8px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      transition: border-color 0.16s ease;
+    }
+    .mascot-card.selected { border: 1.5px solid var(--accent); }
+    .mascot-card .check {
+      display: none;
+      position: absolute;
+      top: 9px;
+      right: 9px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: var(--accent-text);
+      font-size: 12px;
+      font-weight: 900;
+      align-items: center;
+      justify-content: center;
+    }
+    .mascot-card.selected .check { display: flex; }
+    .mascot-card canvas { width: 128px; height: 128px; }
+    .mascot-card .m-name { font-size: 13px; font-weight: 800; margin-top: 2px; }
+
+    /* =====================================================================
+       SCREEN 1: HOME / TODAY
+    ===================================================================== */
+    .home-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    #home-day-pill-desk { display: none; }
+
+    .home-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 20px;
+      align-items: start;
+    }
+    .hero-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 20px 22px;
+      text-align: center;
+    }
+    /* Larger hollow SVG ring + slightly smaller centered 3D mascot (zero clipping) */
+    .hero-ring-wrap {
+      position: relative;
+      width: 292px;
+      height: 292px;
+      margin: 4px auto 12px;
+      display: grid;
+      place-items: center;
+    }
+    .hero-ring-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
+      pointer-events: none;
+    }
+    .hero-ring-arc {
+      transition: stroke-dashoffset 0.65s var(--ease), stroke 0.3s ease;
+    }
+    .hero-mascot-box {
+      position: relative;
+      z-index: 2;
+      width: 152px;
+      height: 152px;
+    }
+    .hero-mascot-box canvas {
+      width: 100%;
+      height: 100%;
+    }
+    @media (max-width: 959px) {
+      .hero-ring-wrap { width: 264px; height: 264px; }
+      .hero-mascot-box { width: 136px; height: 136px; }
+    }
+    .hero-readout {
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .hero-readout .pct { color: var(--text-sec); }
+    .hero-readout .pct.lit { color: var(--accent); }
+    .hero-sub {
+      font-size: 13.5px;
+      color: var(--text-sec);
+      margin: 4px 0 18px;
+    }
+    .hero-actions {
+      width: 100%;
+      max-width: 340px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .home-side {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .week-dots {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      margin-top: 14px;
+      text-align: center;
+    }
+    .w-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-sec);
+    }
+    .w-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.09);
+      border: 1.5px solid transparent;
+    }
+    .w-dot.done { background: var(--accent); }
+    .w-dot.rest { background: rgba(164, 174, 165, 0.35); border-color: rgba(164, 174, 165, 0.55); }
+    .w-dot.today { border-color: var(--accent); }
+
+    /* Compact single-card Today's Plan: clean text rows separated by hairlines */
+    .plan-rows {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+    }
+    .plan-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 2px;
+      border-bottom: 1px solid var(--border);
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .plan-row:last-child { border-bottom: none; padding-bottom: 2px; }
+    .plan-check {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      display: grid;
+      place-items: center;
+      color: var(--accent-text);
+      font-size: 11px;
+      font-weight: 900;
+    }
+    .plan-check.done {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    /* =====================================================================
+       SCREEN 2: ACTIVE WORKOUT
+    ===================================================================== */
+    .wk-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .workout-split {
+      display: grid;
+      grid-template-columns: 0.95fr 1.05fr;
+      gap: 24px;
+      align-items: center;
+    }
+    .wk-stage {
+      display: grid;
+      place-items: center;
+      padding: 8px 0;
+    }
+    .wk-stage canvas { width: 256px; height: 256px; }
+    @media (max-width: 959px) {
+      .wk-stage canvas { width: 204px; height: 204px; }
+    }
+    .wk-timer {
+      font-size: 56px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+      margin: 10px 0 8px;
+    }
+
+    /* =====================================================================
+       SCREEN 3: WORKOUT COMPLETE / VIEW RECAP (NO CIRCLE, NO SHARE BTN)
+    ===================================================================== */
+    .complete-wrap {
+      max-width: 520px;
+      width: 100%;
+      margin: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 14px;
+      padding: 12px 0;
+    }
+    .complete-mascot-box {
+      width: 244px;
+      height: 244px;
+      display: grid;
+      place-items: center;
+    }
+    .complete-mascot-box canvas { width: 100%; height: 100%; }
+    .stat-row-3 {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .stat-tile {
+      background: var(--card-grad);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 8px;
+    }
+    .stat-tile .val { font-size: 22px; font-weight: 800; }
+    .stat-tile .lbl { font-size: 11.5px; color: var(--text-sec); margin-top: 2px; }
+
+    /* =====================================================================
+       SCREEN 4: FRIENDS / SQUAD (2x2 Grid, Top-Right Fire, Compact Feed)
+    ===================================================================== */
+    .friends-layout {
+      display: grid;
+      grid-template-columns: 1.3fr 0.7fr;
+      gap: 20px;
+      align-items: start;
+    }
+    .squad-goal-card { margin-bottom: 14px; }
+    .bar-track {
+      width: 100%;
+      height: 8px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.09);
+      overflow: hidden;
+      margin-top: 10px;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: var(--radius-pill);
+      background: var(--accent);
+      transition: width 0.45s var(--ease);
+    }
+    .friends-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    .friend-tile {
+      position: relative;
+      background: var(--card-top);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px 10px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+    /* Small top-right corner fire emoji button */
+    .fire-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      width: 30px;
+      height: 30px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      display: grid;
+      place-items: center;
+      font-size: 14px;
+      opacity: 0.52;
+      filter: grayscale(0.5);
+      transition: all 0.16s ease;
+    }
+    .fire-btn:hover { opacity: 0.85; }
+    .fire-btn.cheered {
+      opacity: 1;
+      filter: none;
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      box-shadow: 0 0 12px rgba(183, 255, 0, 0.35);
+    }
+    .friend-tile canvas { width: 122px; height: 122px; margin-bottom: 2px; }
+    .friend-name { font-size: 15px; font-weight: 800; }
+    .friend-meta { font-size: 12px; color: var(--text-sec); margin-top: 2px; }
+    .friend-meta.done { color: var(--accent); }
+
+    /* Compact Live Squad Feed (max 2 recent entries) */
+    .feed-compact {
+      padding: 14px 16px;
+    }
+    .feed-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .feed-row {
+      font-size: 12.5px;
+      color: var(--text);
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(5, 7, 6, 0.55);
+      border: 1px solid var(--border);
+    }
+    .feed-row .t {
+      color: var(--text-sec);
+      font-size: 11px;
+      display: block;
+      margin-top: 2px;
+    }
+
+    /* =====================================================================
+       SCREEN 5: PROGRESS (No Recent Sessions, No Adjust Daily Time)
+    ===================================================================== */
+    .prog-kpis {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .kpi-val { font-size: 28px; font-weight: 800; letter-spacing: -0.03em; margin-top: 4px; }
+    .kpi-val.lime { color: var(--accent); }
+    .progress-bottom-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 16px;
+      align-items: start;
+    }
+    .mini-rings-row {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      margin-top: 14px;
+      text-align: center;
+    }
+    .mini-ring-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-sec);
+    }
+
+    /* =====================================================================
+       MOBILE FLOATING TRANSLUCENT GLASS BOTTOM NAV
+    ===================================================================== */
+    #bottom-nav {
+      display: none;
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(calc(100% - 28px), 378px);
+      height: 62px;
+      padding: 6px;
+      border-radius: var(--radius-pill);
+      background: rgba(14, 20, 16, 0.84);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+      align-items: center;
+      justify-content: space-around;
+      z-index: 45;
+    }
+    .mob-tab {
+      flex: 1;
+      height: 100%;
+      border-radius: var(--radius-pill);
+      color: var(--text-sec);
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      transition: all 0.15s ease;
+    }
+    .mob-tab.active {
+      color: var(--accent);
+      background: rgba(183, 255, 0, 0.1);
+    }
+
+    /* =====================================================================
+       MODALS, SHEETS & CUSTOM DARK CALENDAR
+    ===================================================================== */
+    .overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .overlay.open { display: flex; }
+    .modal-box {
+      width: 100%;
+      max-width: 420px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: #101812;
+      border: 1px solid var(--border-strong);
+      border-radius: 22px;
+      padding: 22px;
+      box-shadow: 0 28px 68px rgba(0, 0, 0, 0.8);
+      animation: sheetIn 0.2s var(--ease);
+    }
+    @media (max-width: 959px) {
+      .overlay.bottom-mobile { align-items: flex-end; padding: 0; }
+      .overlay.bottom-mobile .modal-box {
+        max-width: 100%;
+        border-radius: 24px 24px 0 0;
+      }
+    }
+    @keyframes sheetIn {
+      from { opacity: 0.4; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .code-display-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: rgba(5, 7, 6, 0.82);
+      border: 1px solid var(--border-strong);
+      margin: 14px 0;
+    }
+    .squad-code-text {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+    }
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 16px 0;
+    }
+
+    /* Dark mini calendar */
+    .cal-box { max-width: 336px; padding: 16px; }
+    .cal-top { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
+    .cal-weekdays, .cal-days {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 3px;
+      text-align: center;
+    }
+    .cal-weekdays span { font-size: 11px; font-weight: 700; color: var(--text-sec); padding: 4px 0; }
+    .cal-day {
+      height: 34px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .cal-day:hover { background: rgba(255, 255, 255, 0.08); }
+    .cal-day.selected { background: var(--accent); color: var(--accent-text); font-weight: 800; }
+
+    /* Locked companion card inside Profile */
+    .locked-companion-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 10px 14px;
+      border-radius: 16px;
+      background: var(--card-top);
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+    .locked-companion-row canvas { width: 76px; height: 76px; flex-shrink: 0; }
+
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .mt-8 { margin-top: 8px; }
+    .mt-12 { margin-top: 12px; }
+    .mt-16 { margin-top: 16px; }
+    .mb-12 { margin-bottom: 12px; }
+    .mb-16 { margin-bottom: 16px; }
+    .text-btn { width: 100%; padding: 10px; font-size: 13px; font-weight: 700; color: var(--text-sec); }
+    .text-btn.danger { color: #FF7B7B; }
+
+    @media (max-width: 959px) {
+      .home-grid,
+      .workout-split,
+      .friends-layout,
+      .onboarding-shell,
+      .progress-bottom-grid {
+        grid-template-columns: 1fr;
+      }
+      .onboarding-intro { display: none; }
+      .prog-kpis { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div id="ambient-glow" aria-hidden="true"></div>
+
+  <!-- Slim floating pill bar shown ONLY in Desktop Mobile Preview mode -->
+  <div id="exit-preview-bar">
+    <button type="button" id="btn-exit-preview">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+      Back to Desktop view
+    </button>
+  </div>
+
+  <div id="app-shell">
+    <!-- DESKTOP STICKY NAVBAR (>=960px default) -->
+    <header id="desktop-nav">
+      <div class="desktop-nav-inner">
+        <button type="button" class="brand-mark" id="brand-home-btn">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <span>RepMate</span>
+        </button>
+
+        <nav class="desktop-nav-pills" aria-label="Primary">
+          <button type="button" class="desk-tab active" data-tab="view-home">Today</button>
+          <button type="button" class="desk-tab" data-tab="view-friends">Friends</button>
+          <button type="button" class="desk-tab" data-tab="view-progress">Progress</button>
+        </nav>
+
+        <div class="desk-actions">
+          <button type="button" class="preview-btn" id="btn-enter-preview">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+            Mobile view
+          </button>
+          <button type="button" class="avatar-btn" id="btn-desk-avatar" aria-label="Open profile">
+            <span class="avatar-initial" id="desk-avatar-initial">A</span>
+            <span id="desk-avatar-name">Arjun</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- MOBILE COMPACT HEADER (<960px or Mobile Preview mode) -->
+    <header id="mobile-header">
+      <button type="button" class="brand-mark" id="mob-brand-btn">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>RepMate</span>
+      </button>
+      <div class="mobile-header-right">
+        <span class="day-pill tabular" id="mob-day-pill">Day 3</span>
+        <button type="button" class="avatar-btn icon-only" id="btn-mob-avatar" aria-label="Open profile">
+          <span class="avatar-initial" id="mob-avatar-initial">A</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ================================================================
+         ONBOARDING (Step 1: About You -> Step 2: Routine -> Step 3: Companion)
+    ================================================================ -->
+    <main id="view-onboarding" class="view active">
+      <div class="onboarding-shell">
+        <div class="onboarding-intro">
+          <div class="brand-mark" style="font-size:20px;">
+            <span class="brand-dot"></span>
+            <span>RepMate</span>
+          </div>
+          <h1>No pressure,<br /><span style="color:var(--accent);">just progress.</span></h1>
+          <p class="subtitle" style="font-size:15.5px; max-width:400px;">
+            Build a beginner fitness habit with a 3D companion and a small squad. Zero login — everything stays in your browser.
+          </p>
+        </div>
+
+        <div class="card ob-card">
+          <div class="ob-top">
+            <button type="button" class="icon-btn" id="btn-ob-back" aria-label="Back" style="visibility:hidden;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <div class="ob-track"><div class="ob-fill" id="ob-fill" style="width:33.3%;"></div></div>
+            <button type="button" id="btn-ob-skip" style="font-size:13px; font-weight:700; color:var(--text-sec);">Skip</button>
+          </div>
+
+          <!-- Step 1: About You -->
+          <div id="ob-step-1">
+            <h2>About you</h2>
+            <p class="subtitle mt-8 mb-16">Saved only on this device. No login needed.</p>
+
+            <div class="field">
+              <label class="label" for="ob-name">First name</label>
+              <input id="ob-name" class="input" type="text" placeholder="e.g. Arjun" autocomplete="given-name" />
+            </div>
+
+            <div class="field">
+              <div class="label"><span>Date of birth</span><span class="opt-tag" id="ob-age-tag">Optional</span></div>
+              <button type="button" class="dob-btn placeholder" id="ob-dob-btn">
+                <span id="ob-dob-label">Select date</span>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              </button>
+            </div>
+
+            <div class="field">
+              <div class="label"><span>Weight</span><span class="opt-tag">Optional</span></div>
+              <div class="input-row">
+                <input id="ob-weight" class="input tabular" type="number" inputmode="decimal" placeholder="72" />
+                <div class="unit-toggle" id="ob-weight-toggle">
+                  <button type="button" class="unit-btn active" data-unit="kg">kg</button>
+                  <button type="button" class="unit-btn" data-unit="lb">lb</button>
+                </div>
+              </div>
+              <div class="conv-hint" id="ob-weight-hint"></div>
+            </div>
+
+            <div class="field">
+              <div class="label"><span>Height</span><span class="opt-tag">Optional</span></div>
+              <div class="input-row">
+                <div id="ob-h-cm-wrap" style="flex:1;">
+                  <input id="ob-h-cm" class="input tabular" type="number" inputmode="decimal" placeholder="173 cm" />
+                </div>
+                <div id="ob-h-ft-wrap" style="display:none; flex:1; gap:8px;">
+                  <input id="ob-h-ft" class="input tabular" type="number" inputmode="numeric" placeholder="5 ft" />
+                  <input id="ob-h-in" class="input tabular" type="number" inputmode="numeric" placeholder="8 in" />
+                </div>
+                <div class="unit-toggle" id="ob-height-toggle">
+                  <button type="button" class="unit-btn active" data-unit="cm">cm</button>
+                  <button type="button" class="unit-btn" data-unit="ft">ft & in</button>
+                </div>
+              </div>
+              <div class="conv-hint" id="ob-height-hint"></div>
+            </div>
+
+            <button type="button" class="btn-primary mt-8" id="btn-ob1-next">Continue</button>
+          </div>
+
+          <!-- Step 2: Your Routine -->
+          <div id="ob-step-2" class="hidden">
+            <h2>Your routine</h2>
+            <p class="subtitle mt-8 mb-16">Set a daily target that feels easy to keep.</p>
+
+            <div class="field">
+              <div class="label">Experience level</div>
+              <div class="opt-grid-3" id="ob-level-group">
+                <button type="button" class="opt-card selected" data-val="beginner"><span class="t">Beginner</span><span class="s">First steps</span></button>
+                <button type="button" class="opt-card" data-val="restarting"><span class="t">Restarting</span><span class="s">Back again</span></button>
+                <button type="button" class="opt-card" data-val="regular"><span class="t">Regular</span><span class="s">Stay steady</span></button>
+              </div>
+            </div>
+
+            <div class="field">
+              <div class="label"><span>Daily time?</span><span class="opt-tag">Ring goal</span></div>
+              <div class="pill-grid-4" id="ob-time-group">
+                <button type="button" class="sel-pill" data-val="5">5 min</button>
+                <button type="button" class="sel-pill selected" data-val="10">10 min</button>
+                <button type="button" class="sel-pill" data-val="15">15 min</button>
+                <button type="button" class="sel-pill" data-val="20">20 min</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <div class="label">Where do you train?</div>
+              <div class="opt-grid-2" id="ob-loc-group">
+                <button type="button" class="opt-card selected" data-val="home"><span class="t">Home (No gear)</span><span class="s">Bodyweight</span></button>
+                <button type="button" class="opt-card" data-val="gym"><span class="t">Gym</span><span class="s">Light gear</span></button>
+              </div>
+            </div>
+
+            <button type="button" class="btn-primary mt-8" id="btn-ob2-next">Continue</button>
+          </div>
+
+          <!-- Step 3: Choose Your Companion -->
+          <div id="ob-step-3" class="hidden">
+            <h2>Choose your companion</h2>
+            <p class="subtitle mt-8 mb-12">Your 3D partner for every workout.</p>
+
+            <div class="mascot-sel-grid" id="ob-mascot-grid">
+              <div class="mascot-card selected" data-species="panda">
+                <span class="check">✓</span>
+                <canvas class="mascot-canvas" data-species="panda" data-state="happy" width="256" height="256"></canvas>
+                <span class="m-name">Panda</span>
+              </div>
+              <div class="mascot-card" data-species="frog">
+                <span class="check">✓</span>
+                <canvas class="mascot-canvas" data-species="frog" data-state="happy" width="256" height="256"></canvas>
+                <span class="m-name">Frog</span>
+              </div>
+              <div class="mascot-card" data-species="penguin">
+                <span class="check">✓</span>
+                <canvas class="mascot-canvas" data-species="penguin" data-state="happy" width="256" height="256"></canvas>
+                <span class="m-name">Penguin</span>
+              </div>
+              <div class="mascot-card" data-species="capybara">
+                <span class="check">✓</span>
+                <canvas class="mascot-canvas" data-species="capybara" data-state="happy" width="256" height="256"></canvas>
+                <span class="m-name">Capybara</span>
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="label" for="ob-companion-name">Name your companion</label>
+              <input id="ob-companion-name" class="input" type="text" placeholder="Mochi" />
+            </div>
+
+            <button type="button" class="btn-primary mt-8" id="btn-ob3-start">Start Training</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ================================================================
+         SCREEN 1: HOME / TODAY (NO Squad today, single greeting)
+    ================================================================ -->
+    <main id="view-home" class="view has-nav" aria-label="Today">
+      <div class="home-header">
+        <div>
+          <h1 id="home-greeting">Hey, Friend</h1>
+          <p class="subtitle">Every rep moves you forward</p>
+        </div>
+        <!-- Shown ONLY on desktop default where mobile header is hidden -->
+        <span class="day-pill tabular" id="home-day-pill-desk">Day 3</span>
+      </div>
+
+      <div class="home-grid">
+        <div class="card hero-card">
+          <div class="hero-ring-wrap">
+            <svg class="hero-ring-svg" viewBox="0 0 280 280" fill="none" aria-hidden="true">
+              <circle cx="140" cy="140" r="128" stroke="#2A332C" stroke-width="11" />
+              <circle
+                id="home-ring-arc"
+                class="hero-ring-arc"
+                cx="140" cy="140" r="128"
+                stroke="#2A332C"
+                stroke-width="11"
+                stroke-linecap="round"
+                stroke-dasharray="804.25"
+                stroke-dashoffset="804.25"
+              />
+            </svg>
+            <div class="hero-mascot-box">
+              <canvas id="home-mascot" class="mascot-canvas mascot-orbit" data-species="panda" data-state="happy" width="320" height="320"></canvas>
+            </div>
+          </div>
+
+          <div class="hero-readout tabular">
+            <span class="pct" id="home-pct">0%</span>
+            <span style="color:var(--text-sec); font-weight:500;"> · </span>
+            <span id="home-frac">0 / 10 min</span>
+          </div>
+          <div class="hero-sub" id="home-sub">Mochi is ready</div>
+
+          <div class="hero-actions">
+            <button type="button" class="btn-primary" id="btn-home-start">Start 10 min</button>
+            <button type="button" class="btn-secondary" id="btn-home-not-today">Not today</button>
+          </div>
+        </div>
+
+        <div class="home-side">
+          <div class="card">
+            <h3>This week</h3>
+            <div class="week-dots" id="home-week-dots"></div>
+          </div>
+
+          <!-- Single compact Today's Plan card: 4 clean text rows only -->
+          <div class="card">
+            <h3>Today's Plan</h3>
+            <div class="plan-rows" id="home-plan-rows"></div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ================================================================
+         SCREEN 2: ACTIVE WORKOUT
+    ================================================================ -->
+    <main id="view-workout" class="view" aria-label="Active Workout">
+      <div class="wk-top">
+        <button type="button" class="icon-btn" id="btn-wk-exit" aria-label="Exit workout">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+        <div style="flex:1;">
+          <div class="row-between" style="margin-bottom:4px;">
+            <span class="subtitle" style="font-size:12px; font-weight:700;" id="wk-step-label">Exercise 1 of 4</span>
+            <span class="subtitle tabular" style="font-size:12px; font-weight:700;" id="wk-elapsed">00:00</span>
+          </div>
+          <div class="ob-track"><div class="ob-fill" id="wk-fill" style="width:25%;"></div></div>
+        </div>
+      </div>
+
+      <div class="workout-split">
+        <div class="wk-stage">
+          <canvas id="wk-mascot" class="mascot-canvas" data-species="panda" data-state="running" width="420" height="420"></canvas>
+        </div>
+
+        <div class="card" style="text-align:center; padding:26px 20px;">
+          <h1 id="wk-ex-name" style="font-size:26px;">Wall Push-ups</h1>
+          <div class="wk-timer tabular" id="wk-ex-timer">00:40</div>
+          <p class="subtitle" id="wk-ex-cue">Hands at chest height, slow steady press back.</p>
+
+          <div style="display:flex; justify-content:center; gap:8px; margin:16px 0 20px;">
+            <button type="button" class="pill-dark" id="btn-wk-swap">Swap</button>
+            <button type="button" class="pill-dark" id="btn-wk-tip">Form Tip</button>
+          </div>
+
+          <button type="button" class="btn-primary" id="btn-wk-next">Done / Next</button>
+          <button type="button" class="btn-secondary mt-8" id="btn-wk-pause">Pause</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- ================================================================
+         SCREEN 3: WORKOUT COMPLETE / VIEW RECAP (NO circle, NO share)
+    ================================================================ -->
+    <main id="view-complete" class="view" aria-label="Workout Complete">
+      <div class="complete-wrap">
+        <div class="complete-mascot-box">
+          <canvas id="complete-mascot" class="mascot-canvas mascot-orbit" data-species="panda" data-state="celebrating" width="440" height="440"></canvas>
+        </div>
+
+        <h1>Every rep moves you forward</h1>
+
+        <div class="stat-row-3">
+          <div class="stat-tile"><div class="val tabular" id="comp-min">10 min</div><div class="lbl">today</div></div>
+          <div class="stat-tile"><div class="val tabular">4 moves</div><div class="lbl">completed</div></div>
+          <div class="stat-tile"><div class="val tabular" id="comp-day">Day 3</div><div class="lbl">rhythm</div></div>
+        </div>
+
+        <div style="width:100%;">
+          <div class="label" style="justify-content:center; margin-bottom:8px;">How did it feel?</div>
+          <div class="opt-grid-3" id="comp-feel-group">
+            <button type="button" class="sel-pill" data-feel="easy">Easy</button>
+            <button type="button" class="sel-pill selected" data-feel="just_right">Just Right</button>
+            <button type="button" class="sel-pill" data-feel="tough">Tough</button>
+          </div>
+        </div>
+
+        <button type="button" class="btn-primary mt-8" id="btn-comp-home">Back to Home</button>
+      </div>
+    </main>
+
+    <!-- ================================================================
+         SCREEN 4: FRIENDS / SQUAD (2x2 Grid, Top-Right 🔥, Compact Feed)
+    ================================================================ -->
+    <main id="view-friends" class="view has-nav" aria-label="Friends">
+      <div class="mb-16">
+        <h1>Friends</h1>
+        <p class="subtitle">Move together, even apart.</p>
+      </div>
+
+      <div class="card squad-goal-card">
+        <div class="row-between">
+          <div>
+            <h3>Squad goal: 120 min</h3>
+            <div class="subtitle tabular" style="font-size:12.5px;" id="squad-goal-text">75 / 120 min</div>
+          </div>
+          <button type="button" class="pill-lime" id="btn-squad-start">Start</button>
+        </div>
+        <div class="bar-track"><div class="bar-fill" id="squad-goal-bar" style="width:62%;"></div></div>
+      </div>
+
+      <div class="friends-layout">
+        <div>
+          <div class="friends-grid" id="friends-grid"></div>
+          <button type="button" class="btn-primary mt-16" id="btn-friends-invite">Invite Friends</button>
+        </div>
+
+        <div class="card feed-compact">
+          <h3>Live Squad Feed</h3>
+          <div class="feed-rows" id="squad-feed-rows"></div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ================================================================
+         SCREEN 5: PROGRESS (NO Recent Sessions, NO Adjust Daily Time)
+    ===================================================================== -->
+    <main id="view-progress" class="view has-nav" aria-label="Progress">
+      <div class="mb-16">
+        <h1>Progress</h1>
+        <p class="subtitle">Small steps build lasting habits.</p>
+      </div>
+
+      <div class="prog-kpis">
+        <div class="card"><div class="subtitle" style="font-size:12px;">Total minutes</div><div class="kpi-val tabular" id="prog-total-min">20</div></div>
+        <div class="card"><div class="subtitle" style="font-size:12px;">Active days</div><div class="kpi-val lime tabular" id="prog-active-days">2</div></div>
+        <div class="card"><div class="subtitle" style="font-size:12px;">Streak</div><div class="kpi-val tabular" id="prog-streak">2d</div></div>
+        <div class="card"><div class="subtitle" style="font-size:12px;">Goal hits</div><div class="kpi-val tabular" id="prog-hits">2</div></div>
+      </div>
+
+      <div class="progress-bottom-grid">
+        <div class="card">
+          <h3>Weekly Streak</h3>
+          <div class="mini-rings-row" id="prog-mini-rings"></div>
+        </div>
+
+        <div class="card">
+          <p id="prog-insight" style="font-size:14.5px; font-weight:600; margin-bottom:14px;"></p>
+          <button type="button" class="btn-primary" id="btn-prog-invite">Invite Friends</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- MOBILE FLOATING TRANSLUCENT GLASS BOTTOM NAV -->
+    <nav id="bottom-nav" aria-label="Mobile Navigation">
+      <button type="button" class="mob-tab active" data-tab="view-home">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
+        <span>Today</span>
+      </button>
+      <button type="button" class="mob-tab" data-tab="view-friends">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span>Friends</span>
+      </button>
+      <button type="button" class="mob-tab" data-tab="view-progress">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        <span>Progress</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ==================================================================
+       COMEBACK SHEET (Sleeping 3D mascot only)
+  ================================================================== -->
+  <div id="overlay-comeback" class="overlay bottom-mobile" aria-hidden="true">
+    <div class="modal-box">
+      <div style="display:grid; place-items:center; height:164px;">
+        <canvas id="comeback-mascot" class="mascot-canvas" data-species="panda" data-state="sleeping" width="320" height="320" style="width:164px; height:164px;"></canvas>
+      </div>
+      <h2 style="text-align:center;">No guilt. Life gets busy.</h2>
+      <p class="subtitle mt-8 mb-16" style="text-align:center;">Choose what works for today.</p>
+
+      <div class="opt-grid-2 mb-16" id="comeback-opts">
+        <button type="button" class="opt-card selected" data-choice="stretch">
+          <span class="t">2-min stretch</span>
+          <span class="s">Easy reset</span>
+        </button>
+        <button type="button" class="opt-card" data-choice="rest">
+          <span class="t">Take a rest day</span>
+          <span class="s">No streak lost</span>
+        </button>
+      </div>
+
+      <button type="button" class="btn-primary" id="btn-comeback-confirm">Confirm</button>
+      <button type="button" class="text-btn mt-8" id="btn-comeback-cancel">Cancel</button>
+    </div>
+  </div>
+
+  <!-- ==================================================================
+       FORM TIP & SWAP SHEET
+  ================================================================== -->
+  <div id="overlay-swap" class="overlay bottom-mobile" aria-hidden="true">
+    <div class="modal-box">
+      <h2 class="mb-12">Form Tip & Swap</h2>
+      <p id="swap-cue-text" style="font-size:14px; font-weight:600; color:var(--text); margin-bottom:14px;"></p>
+
+      <div class="label">Pick an easier swap</div>
+      <div class="opt-grid-2 mb-16" id="swap-grid"></div>
+
+      <button type="button" class="btn-primary" id="btn-swap-use">Use Move</button>
+      <button type="button" class="btn-secondary mt-8" id="btn-swap-close">Close</button>
+    </div>
+  </div>
+
+  <!-- ==================================================================
+       6-DIGIT SQUAD INVITE CODE MODAL
+  ================================================================== -->
+  <div id="overlay-invite" class="overlay" aria-hidden="true">
+    <div class="modal-box" style="max-width:380px;">
+      <div class="row-between">
+        <h2>Invite Friends</h2>
+        <button type="button" class="icon-btn" id="btn-invite-close" aria-label="Close" style="width:34px; height:34px;">✕</button>
+      </div>
+      <p class="subtitle mt-8">Share your 6-digit squad code.</p>
+
+      <div class="code-display-box">
+        <span class="squad-code-text tabular" id="invite-code-display">482 917</span>
+        <button type="button" class="pill-lime" id="btn-copy-code">Copy Code</button>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="field" style="margin-bottom:0;">
+        <label class="label" for="join-code-input">Join a friend's squad</label>
+        <div class="input-row">
+          <input id="join-code-input" class="input tabular" type="text" inputmode="numeric" maxlength="6" placeholder="6-digit code" />
+          <button type="button" class="pill-lime" id="btn-join-code" style="height:46px; padding:0 18px;">Join</button>
+        </div>
+        <div id="join-code-status" class="conv-hint" style="margin-top:8px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================================================================
+       PROFILE SHEET (Locked companion species, NO Simulate inactive day)
+  ================================================================== -->
+  <div id="overlay-profile" class="overlay bottom-mobile" aria-hidden="true">
+    <div class="modal-box">
+      <div class="row-between mb-16">
+        <h2>Profile</h2>
+        <button type="button" class="icon-btn" id="btn-prof-close" aria-label="Close" style="width:34px; height:34px;">✕</button>
+      </div>
+
+      <div class="locked-companion-row">
+        <canvas id="prof-mascot" class="mascot-canvas" data-species="panda" data-state="happy" width="160" height="160"></canvas>
+        <div style="flex:1;">
+          <span class="opt-tag" id="prof-species-badge">Panda · Locked</span>
+          <input id="prof-companion-name" class="input mt-8" style="height:40px;" type="text" placeholder="Companion name" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="label" for="prof-name">First name</label>
+        <input id="prof-name" class="input" type="text" placeholder="Your name" />
+      </div>
+
+      <div class="field">
+        <div class="label"><span>Date of birth</span><span class="opt-tag" id="prof-age-tag">Optional</span></div>
+        <button type="button" class="dob-btn placeholder" id="prof-dob-btn">
+          <span id="prof-dob-label">Select date</span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        </button>
+      </div>
+
+      <div class="field">
+        <div class="label"><span>Weight</span><span class="opt-tag">Optional</span></div>
+        <div class="input-row">
+          <input id="prof-weight" class="input tabular" type="number" inputmode="decimal" placeholder="72" />
+          <div class="unit-toggle" id="prof-weight-toggle">
+            <button type="button" class="unit-btn active" data-unit="kg">kg</button>
+            <button type="button" class="unit-btn" data-unit="lb">lb</button>
+          </div>
+        </div>
+        <div class="conv-hint" id="prof-weight-hint"></div>
+      </div>
+
+      <div class="field">
+        <div class="label"><span>Height</span><span class="opt-tag">Optional</span></div>
+        <div class="input-row">
+          <div id="prof-h-cm-wrap" style="flex:1;">
+            <input id="prof-h-cm" class="input tabular" type="number" inputmode="decimal" placeholder="173 cm" />
+          </div>
+          <div id="prof-h-ft-wrap" style="display:none; flex:1; gap:8px;">
+            <input id="prof-h-ft" class="input tabular" type="number" inputmode="numeric" placeholder="5 ft" />
+            <input id="prof-h-in" class="input tabular" type="number" inputmode="numeric" placeholder="8 in" />
+          </div>
+          <div class="unit-toggle" id="prof-height-toggle">
+            <button type="button" class="unit-btn active" data-unit="cm">cm</button>
+            <button type="button" class="unit-btn" data-unit="ft">ft & in</button>
+          </div>
+        </div>
+        <div class="conv-hint" id="prof-height-hint"></div>
+      </div>
+
+      <div class="field">
+        <div class="label">Daily time?</div>
+        <div class="pill-grid-4" id="prof-time-group">
+          <button type="button" class="sel-pill" data-val="5">5 min</button>
+          <button type="button" class="sel-pill" data-val="10">10 min</button>
+          <button type="button" class="sel-pill" data-val="15">15 min</button>
+          <button type="button" class="sel-pill" data-val="20">20 min</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="label">Location</div>
+        <div class="opt-grid-2" id="prof-loc-group">
+          <button type="button" class="sel-pill" data-val="home">Home</button>
+          <button type="button" class="sel-pill" data-val="gym">Gym</button>
+        </div>
+      </div>
+
+      <button type="button" class="btn-primary mt-8" id="btn-prof-save">Save Changes</button>
+      <button type="button" class="text-btn mt-8" id="btn-prof-reset">Reset Demo Data</button>
+    </div>
+  </div>
+
+  <!-- ==================================================================
+       CUSTOM DARK MINI CALENDAR POPOVER
+  ================================================================== -->
+  <div id="overlay-cal" class="overlay" aria-hidden="true">
+    <div class="modal-box cal-box">
+      <div class="cal-top">
+        <button type="button" class="icon-btn" id="cal-prev" aria-label="Previous month" style="width:34px;height:34px;">‹</button>
+        <select id="cal-month" class="select-input" style="height:34px; font-size:13px; padding:0 6px;"></select>
+        <select id="cal-year" class="select-input" style="height:34px; font-size:13px; padding:0 6px; width:88px;"></select>
+        <button type="button" class="icon-btn" id="cal-next" aria-label="Next month" style="width:34px;height:34px;">›</button>
+      </div>
+      <div class="cal-weekdays"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div>
+      <div class="cal-days" id="cal-days"></div>
+      <div style="display:flex; gap:8px; margin-top:12px;">
+        <button type="button" class="btn-secondary" style="min-height:40px;" id="btn-cal-clear">Clear</button>
+        <button type="button" class="btn-primary" style="min-height:40px;" id="btn-cal-done">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    const STORAGE_KEY = 'repmate_v3';
+    const RING_CIRC = 804.25; // 2 * PI * 128
+    const DAYS_SHORT = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+    const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+    // Exactly 4 core exercises
+    const PLAN_MOVES = [
+      {
+        name: 'Wall Push-ups',
+        sec: 40,
+        cue: 'Hands at chest height, slow steady press back.',
+        swaps: [
+          { name: 'Incline Press', sec: 35, cue: 'Hands on a sturdy counter, easy rhythm.' },
+          { name: 'Seated Wall Press', sec: 30, cue: 'Press palms gently into a wall while tall.' }
+        ]
+      },
+      {
+        name: 'Chair Squats',
+        sec: 40,
+        cue: 'Sit back softly to a chair, then stand tall.',
+        swaps: [
+          { name: 'Half Squat', sec: 35, cue: 'Lower just halfway with smooth control.' },
+          { name: 'Gentle March', sec: 35, cue: 'Lift knees comfortably at a steady pace.' }
+        ]
+      },
+      {
+        name: 'Standing Side',
+        sec: 35,
+        cue: 'Reach one arm overhead and lean gently.',
+        swaps: [
+          { name: 'Shoulder Rolls', sec: 30, cue: 'Slow backward circles to release tension.' },
+          { name: 'Chest Opener', sec: 30, cue: 'Open arms wide with relaxed palms.' }
+        ]
+      },
+      {
+        name: 'Glute Bridge',
+        sec: 40,
+        cue: 'Lift hips gently from floor and pause 1 sec.',
+        swaps: [
+          { name: 'Standing Hinge', sec: 35, cue: 'Slide hands down thighs with a flat back.' },
+          { name: 'Heel Raises', sec: 35, cue: 'Rise onto toes holding a wall for balance.' }
+        ]
+      }
+    ];
+
+    const DEFAULT_FRIENDS = [
+      { id: 'f1', name: 'Maya', species: 'penguin', petName: 'Pipo', status: 'Done', state: 'celebrating', minutes: 10, cheered: false },
+      { id: 'f2', name: 'Kabir', species: 'frog', petName: 'Hop', status: 'Moving', state: 'running', minutes: 5, cheered: false },
+      { id: 'f3', name: 'Riya', species: 'capybara', petName: 'Capy', status: 'Sleeping', state: 'sleeping', minutes: 0, cheered: false },
+      { id: 'f4', name: 'Dev', species: 'panda', petName: 'Bamboo', status: 'Break', state: 'stretching', minutes: 6, cheered: false }
+    ];
+
+    function genSquadCode() {
+      return String(Math.floor(100000 + Math.random() * 900000));
+    }
+    function fmtCode(c) {
+      return c && c.length === 6 ? `${c.slice(0, 3)} ${c.slice(3)}` : c;
+    }
+    function cap(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : ''; }
+    function getTodayIdx() { return (new Date().getDay() + 6) % 7; }
+
+    function createInitialState() {
+      const ti = getTodayIdx();
+      const history = DAYS_SHORT.map((_, i) => {
+        if (i === (ti + 5) % 7 || i === (ti + 6) % 7) return { minutes: 10, status: 'done' };
+        return { minutes: 0, status: 'none' };
+      });
+      return {
+        onboarded: false,
+        squadCode: genSquadCode(),
+        joinedCode: '',
+        profile: {
+          name: '',
+          dob: '',
+          weight: '',
+          weightUnit: 'kg',
+          heightCm: '',
+          heightUnit: 'cm',
+          level: 'beginner',
+          dailyGoalMinutes: 10,
+          location: 'home'
+        },
+        companion: { species: 'panda', name: 'Mochi' },
+        today: { completedMinutes: 0, completedMoves: [], status: 'pending', feel: 'just_right' },
+        history,
+        friends: JSON.parse(JSON.stringify(DEFAULT_FRIENDS)),
+        squadBaseMinutes: 75,
+        feed: [
+          { text: 'Maya finished 10 min with Pipo', time: '14m ago' },
+          { text: 'Kabir started moving with Hop', time: '32m ago' }
+        ]
+      };
+    }
+
+    let state = (() => {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createInitialState();
+        const parsed = JSON.parse(raw);
+        if (!parsed.squadCode) parsed.squadCode = genSquadCode();
+        return { ...createInitialState(), ...parsed };
+      } catch (e) {
+        return createInitialState();
+      }
+    })();
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    /* =====================================================================
+       THREE.JS SHARED OFFSCREEN 3D TRANSPARENT MASCOT ENGINE
+       Pulled-back camera (z = 6.5, fov = 32) for generous headroom & zero clipping
+    ===================================================================== */
+    const MascotEngine = (() => {
+      let renderer = null, camera = null, webglOk = false;
+      const rigs = {};
+      const orbitMap = new Map();
+
+      function roundRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      }
+
+      function dumbbellTex(bgHex) {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = bgHex; ctx.fillRect(0, 0, 256, 256);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(72, 118, 112, 20);
+        roundRect(ctx, 50, 84, 24, 88, 8); ctx.fill();
+        roundRect(ctx, 28, 98, 20, 60, 6); ctx.fill();
+        roundRect(ctx, 182, 84, 24, 88, 8); ctx.fill();
+        roundRect(ctx, 208, 98, 20, 60, 6); ctx.fill();
+        return new THREE.CanvasTexture(c);
+      }
+
+      function zTex() {
+        const c = document.createElement('canvas');
+        c.width = 128; c.height = 128;
+        const ctx = c.getContext('2d');
+        ctx.font = '800 84px Manrope, sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#DCE8DD';
+        ctx.fillText('Z', 64, 68);
+        return new THREE.CanvasTexture(c);
+      }
+
+      function vinyl(hex, rough = 0.78) {
+        return new THREE.MeshStandardMaterial({ color: hex, roughness: rough, metalness: 0.04 });
+      }
+      function eyeDark() {
+        return new THREE.MeshStandardMaterial({ color: 0x0E1014, roughness: 0.14, metalness: 0.08 });
+      }
+      function makeEye(s = 1) {
+        const g = new THREE.Group();
+        g.add(new THREE.Mesh(new THREE.SphereGeometry(0.11 * s, 18, 18), eyeDark()));
+        const h1 = new THREE.Mesh(new THREE.SphereGeometry(0.036 * s, 10, 10), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+        h1.position.set(0.034 * s, 0.04 * s, 0.09 * s); g.add(h1);
+        return g;
+      }
+      function makeClosedEye(hex, s = 1) {
+        const m = new THREE.Mesh(new THREE.TorusGeometry(0.085 * s, 0.022 * s, 8, 16, Math.PI), vinyl(hex, 0.5));
+        m.rotation.z = Math.PI;
+        return m;
+      }
+
+      function makeHoodie(hex, bellyHex) {
+        const g = new THREE.Group();
+        const mat = vinyl(hex, 0.8);
+        const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.63, 0.9, 24), mat);
+        torso.scale.set(1.06, 1, 0.92); g.add(torso);
+        const hem = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.08, 12, 24), mat);
+        hem.rotation.x = Math.PI / 2; hem.scale.set(1.05, 0.92, 1); hem.position.y = -0.43; g.add(hem);
+        const belly = new THREE.Mesh(new THREE.SphereGeometry(0.45, 20, 16), vinyl(bellyHex, 0.78));
+        belly.scale.set(1.02, 0.44, 0.82); belly.position.set(0, -0.45, 0.04); g.add(belly);
+        const collar = new THREE.Mesh(new THREE.TorusGeometry(0.44, 0.1, 12, 24), mat);
+        collar.rotation.x = Math.PI / 2; collar.position.y = 0.45; g.add(collar);
+        const logo = new THREE.Mesh(new THREE.PlaneGeometry(0.38, 0.38), new THREE.MeshBasicMaterial({ map: dumbbellTex(hex) }));
+        logo.position.set(0, 0.07, 0.56); g.add(logo);
+        return g;
+      }
+
+      function addLimbs(la, ra, ll, rl, sleeveHex, pawHex, flipHex) {
+        const sm = vinyl(sleeveHex, 0.8);
+        const pm = vinyl(flipHex || pawHex, 0.74);
+        const fm = vinyl(pawHex, 0.72);
+        la.position.set(-0.64, 0.28, 0);
+        const ls = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.15, 0.44, 14), sm);
+        ls.position.set(-0.1, -0.2, 0); ls.rotation.z = -0.35; la.add(ls);
+        const lp = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 12), pm);
+        lp.position.set(-0.2, -0.42, 0.04); la.add(lp);
+
+        ra.position.set(0.64, 0.28, 0);
+        const rs = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.15, 0.44, 14), sm);
+        rs.position.set(0.1, -0.2, 0); rs.rotation.z = 0.35; ra.add(rs);
+        const rp = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 12), pm);
+        rp.position.set(0.2, -0.42, 0.04); ra.add(rp);
+
+        ll.position.set(-0.26, -0.48, 0);
+        const lf = new THREE.Mesh(new THREE.SphereGeometry(0.21, 14, 12), fm);
+        lf.scale.set(0.95, 0.65, 1.32); lf.position.set(0, -0.18, 0.1); ll.add(lf);
+
+        rl.position.set(0.26, -0.48, 0);
+        const rf = new THREE.Mesh(new THREE.SphereGeometry(0.21, 14, 12), fm);
+        rf.scale.set(0.95, 0.65, 1.32); rf.position.set(0, -0.18, 0.1); rl.add(rf);
+      }
+
+      function buildRig(species) {
+        const scene = new THREE.Scene();
+        scene.add(new THREE.HemisphereLight(0xffffff, 0x303a32, 1.25));
+        const key = new THREE.DirectionalLight(0xfffaf0, 1.35);
+        key.position.set(2.4, 3.6, 4.0); scene.add(key);
+        const rim = new THREE.DirectionalLight(0xd8f8ff, 1.05);
+        rim.position.set(-3.2, 2.0, -2.5); scene.add(rim);
+
+        const root = new THREE.Group(); scene.add(root);
+        const body = new THREE.Group(); root.add(body);
+        const head = new THREE.Group(); head.position.set(0, 0.8, 0); body.add(head);
+        const la = new THREE.Group(), ra = new THREE.Group(), ll = new THREE.Group(), rl = new THREE.Group();
+        body.add(la, ra, ll, rl);
+        const openEyes = [], closedEyes = [];
+
+        if (species === 'panda') {
+          body.add(makeHoodie('#222428', '#F6F3EE'));
+          const h = new THREE.Mesh(new THREE.SphereGeometry(0.66, 26, 22), vinyl('#F6F3EE', 0.74));
+          h.scale.set(1.12, 0.96, 1.0); head.add(h);
+          [-0.54, 0.54].forEach(x => {
+            const ear = new THREE.Mesh(new THREE.SphereGeometry(0.21, 16, 14), vinyl('#222428', 0.8));
+            ear.position.set(x, 0.51, -0.04); head.add(ear);
+          });
+          [-0.24, 0.24].forEach((x, i) => {
+            const patch = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 14), vinyl('#23262C', 0.78));
+            patch.scale.set(1.1, 0.9, 0.45); patch.position.set(x, 0.04, 0.57); patch.rotation.z = i === 0 ? 0.35 : -0.35; head.add(patch);
+            const e = makeEye(0.84); e.position.set(x, 0.05, 0.62); head.add(e); openEyes.push(e);
+            const ce = makeClosedEye('#F6F3EE', 0.8); ce.position.set(x, 0.04, 0.67); ce.visible = false; head.add(ce); closedEyes.push(ce);
+          });
+          const nose = new THREE.Mesh(new THREE.SphereGeometry(0.072, 12, 12), eyeDark());
+          nose.scale.set(1.2, 0.8, 0.7); nose.position.set(0, -0.08, 0.65); head.add(nose);
+          [-0.38, 0.38].forEach(x => {
+            const bl = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 10), vinyl('#F5B5B5', 0.85));
+            bl.scale.set(1.25, 0.65, 0.25); bl.position.set(x, -0.1, 0.56); head.add(bl);
+          });
+          addLimbs(la, ra, ll, rl, '#222428', '#222428');
+        } else if (species === 'frog') {
+          body.add(makeHoodie('#295D3E', '#EFE9B8'));
+          const h = new THREE.Mesh(new THREE.SphereGeometry(0.64, 24, 20), vinyl('#8EC63F', 0.72));
+          h.scale.set(1.16, 0.82, 0.96); head.add(h);
+          const chin = new THREE.Mesh(new THREE.SphereGeometry(0.52, 20, 16), vinyl('#EFE9B8', 0.78));
+          chin.scale.set(1.12, 0.5, 0.84); chin.position.set(0, -0.22, 0.14); head.add(chin);
+          [-0.34, 0.34].forEach(x => {
+            const bump = new THREE.Mesh(new THREE.SphereGeometry(0.23, 18, 16), vinyl('#8EC63F', 0.72));
+            bump.position.set(x, 0.42, 0.18); head.add(bump);
+            const e = makeEye(1.1); e.position.set(x, 0.44, 0.33); head.add(e); openEyes.push(e);
+            const ce = makeClosedEye('#162412', 0.9); ce.position.set(x, 0.44, 0.42); ce.visible = false; head.add(ce); closedEyes.push(ce);
+          });
+          const smile = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.024, 8, 18, Math.PI), vinyl('#3B5924', 0.6));
+          smile.rotation.z = Math.PI; smile.position.set(0, -0.02, 0.6); head.add(smile);
+          addLimbs(la, ra, ll, rl, '#295D3E', '#8EC63F');
+        } else if (species === 'penguin') {
+          body.add(makeHoodie('#1B6ED8', '#F5F3EE'));
+          const h = new THREE.Mesh(new THREE.SphereGeometry(0.63, 24, 20), vinyl('#262A32', 0.76));
+          h.scale.set(1.06, 0.98, 0.96); head.add(h);
+          const mask = new THREE.Mesh(new THREE.SphereGeometry(0.49, 20, 18), vinyl('#F5F3EE', 0.74));
+          mask.scale.set(1.05, 0.88, 0.58); mask.position.set(0, -0.05, 0.36); head.add(mask);
+          [[-0.08, 0.63], [0.09, 0.6]].forEach(([x, y], i) => {
+            const tuft = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.2, 8), vinyl('#262A32', 0.8));
+            tuft.position.set(x, y, 0); tuft.rotation.z = i === 0 ? 0.3 : -0.35; head.add(tuft);
+          });
+          const band = new THREE.Mesh(new THREE.TorusGeometry(0.57, 0.08, 12, 26), vinyl('#1B6ED8', 0.72));
+          band.rotation.x = Math.PI / 2 - 0.1; band.position.y = 0.24; head.add(band);
+          const hbLogo = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.2), new THREE.MeshBasicMaterial({ map: dumbbellTex('#1B6ED8') }));
+          hbLogo.position.set(0, 0.26, 0.6); head.add(hbLogo);
+          [-0.21, 0.21].forEach(x => {
+            const e = makeEye(0.82); e.position.set(x, 0.04, 0.59); head.add(e); openEyes.push(e);
+            const ce = makeClosedEye('#16181C', 0.82); ce.position.set(x, 0.03, 0.63); ce.visible = false; head.add(ce); closedEyes.push(ce);
+          });
+          const beak = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.19, 10), vinyl('#F59B23', 0.55));
+          beak.rotation.x = Math.PI / 2; beak.position.set(0, -0.09, 0.64); head.add(beak);
+          addLimbs(la, ra, ll, rl, '#1B6ED8', '#F59B23', '#262A32');
+        } else {
+          body.add(makeHoodie('#22252A', '#BC773E'));
+          const h = new THREE.Mesh(new THREE.SphereGeometry(0.64, 24, 20), vinyl('#BC773E', 0.78));
+          h.scale.set(1.06, 0.96, 1.12); head.add(h);
+          const snout = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.4, 0.4), vinyl('#9C5E2D', 0.8));
+          snout.position.set(0, -0.1, 0.54); head.add(snout);
+          const nose = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.11, 0.09), vinyl('#5B341C', 0.65));
+          nose.position.set(0, 0.02, 0.74); head.add(nose);
+          [-0.46, 0.46].forEach(x => {
+            const ear = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 12), vinyl('#6E3E22', 0.8));
+            ear.position.set(x, 0.48, -0.02); head.add(ear);
+          });
+          const band = new THREE.Mesh(new THREE.TorusGeometry(0.58, 0.08, 12, 26), vinyl('#22252A', 0.78));
+          band.rotation.x = Math.PI / 2 - 0.1; band.position.y = 0.26; head.add(band);
+          const hbLogo = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.2), new THREE.MeshBasicMaterial({ map: dumbbellTex('#22252A') }));
+          hbLogo.position.set(0, 0.28, 0.64); head.add(hbLogo);
+          [-0.24, 0.24].forEach(x => {
+            const e = makeEye(0.75); e.position.set(x, 0.08, 0.61); head.add(e); openEyes.push(e);
+            const ce = makeClosedEye('#2B190E', 0.76); ce.position.set(x, 0.07, 0.66); ce.visible = false; head.add(ce); closedEyes.push(ce);
+          });
+          addLimbs(la, ra, ll, rl, '#22252A', '#6E3E22');
+        }
+
+        const zGroup = new THREE.Group();
+        const zt = zTex(), zs = [];
+        for (let i = 0; i < 3; i++) {
+          const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: zt, transparent: true, opacity: 0.9 }));
+          sp.scale.set(0.28 + i * 0.05, 0.28 + i * 0.05, 1);
+          zGroup.add(sp); zs.push(sp);
+        }
+        zGroup.position.set(0.58, 0.92, 0.2); zGroup.visible = false; root.add(zGroup);
+
+        const confettiGroup = new THREE.Group();
+        const cColors = [0xB7FF00, 0xFF6B8B, 0x38BDF8, 0xFACC15, 0xF4F7F2];
+        const cItems = [], cGeo = new THREE.BoxGeometry(0.11, 0.06, 0.02);
+        for (let i = 0; i < 16; i++) {
+          const m = new THREE.Mesh(cGeo, new THREE.MeshBasicMaterial({ color: cColors[i % cColors.length] }));
+          m.userData = { angle: (i / 16) * Math.PI * 2, radius: 0.9 + (i % 3) * 0.2, baseY: 0.1 + ((i * 0.33) % 1.25), speed: 1.3 + (i % 4) * 0.28, phase: i * 0.7 };
+          confettiGroup.add(m); cItems.push(m);
+        }
+        confettiGroup.visible = false; root.add(confettiGroup);
+
+        return { scene, root, body, head, la, ra, ll, rl, openEyes, closedEyes, zGroup, zs, confettiGroup, cItems };
+      }
+
+      function applyPose(rig, anim, t, yaw, pitch) {
+        const { root, body, head, la, ra, ll, rl, openEyes, closedEyes, zGroup, zs, confettiGroup, cItems } = rig;
+        root.position.set(0, -0.32, 0);
+        root.rotation.set(pitch, yaw, 0);
+        body.position.set(0, 0, 0); body.rotation.set(0, 0, 0); body.scale.set(1, 1, 1);
+        head.rotation.set(0, 0, 0);
+        la.rotation.set(0, 0, 0); ra.rotation.set(0, 0, 0);
+        ll.rotation.set(0, 0, 0); rl.rotation.set(0, 0, 0);
+        zGroup.visible = false; confettiGroup.visible = false;
+
+        const blink = anim !== 'sleeping' && (t % 3.8) > 3.66;
+        const shut = anim === 'sleeping' || blink;
+        openEyes.forEach(e => e.visible = !shut);
+        closedEyes.forEach(e => e.visible = shut);
+
+        if (anim === 'happy') {
+          body.position.y = Math.sin(t * 2.4) * 0.04;
+          head.rotation.z = Math.sin(t * 1.7) * 0.05;
+          ra.rotation.z = 2.0 + Math.sin(t * 6.2) * 0.26;
+          la.rotation.z = -0.14;
+          ll.rotation.x = -0.32; rl.rotation.x = -0.32;
+        } else if (anim === 'running') {
+          const r = t * 9.0;
+          body.rotation.x = 0.2; body.position.y = Math.abs(Math.sin(r)) * 0.12;
+          la.rotation.x = Math.sin(r) * 0.9; ra.rotation.x = -Math.sin(r) * 0.9;
+          ll.rotation.x = -Math.sin(r) * 0.8; rl.rotation.x = Math.sin(r) * 0.8;
+          root.rotation.y = yaw + 0.34;
+        } else if (anim === 'sleeping') {
+          root.position.set(0, -0.44, 0); root.rotation.y = yaw - 0.3;
+          body.rotation.z = 1.18; body.rotation.x = 0.34; head.rotation.z = -0.22;
+          const b = Math.sin(t * 1.5);
+          body.scale.set(1 + b * 0.04, 1, 1 + b * 0.04);
+          zGroup.visible = true;
+          zs.forEach((sp, i) => {
+            const p = ((t * 0.5) + i * 0.33) % 1;
+            sp.position.set(p * 0.36, p * 0.8, 0);
+            sp.material.opacity = Math.sin(p * Math.PI) * 0.92;
+          });
+        } else if (anim === 'stretching') {
+          const sw = Math.sin(t * 2.1);
+          body.rotation.z = sw * 0.16;
+          la.rotation.z = -2.38 + sw * 0.14; ra.rotation.z = 2.38 + sw * 0.14;
+          head.rotation.z = sw * 0.1;
+        } else if (anim === 'celebrating') {
+          const hop = Math.abs(Math.sin(t * 5.2));
+          body.position.y = hop * 0.22; // gentle hop with generous headroom
+          la.rotation.z = -2.18 - Math.sin(t * 9) * 0.2;
+          ra.rotation.z = 2.18 + Math.sin(t * 9) * 0.2;
+          ll.rotation.x = hop * 0.3; rl.rotation.x = -hop * 0.18;
+          confettiGroup.visible = true;
+          cItems.forEach(m => {
+            const d = m.userData;
+            const a = d.angle + t * 0.85;
+            m.position.set(Math.cos(a) * d.radius, ((d.baseY + t * 0.4 * d.speed) % 1.75) - 0.45, Math.sin(a) * d.radius * 0.45);
+            m.rotation.set(t * 2.4 + d.phase, t * 1.9, d.phase);
+          });
+        }
+      }
+
+      function attachOrbit(cv) {
+        if (!cv.classList.contains('mascot-orbit') || orbitMap.has(cv)) return;
+        const st = { yaw: 0, targetYaw: 0, pitch: 0, targetPitch: 0, down: false, sx: 0, sy: 0 };
+        orbitMap.set(cv, st);
+        cv.addEventListener('pointerdown', (e) => {
+          st.down = true; st.sx = e.clientX; st.sy = e.clientY;
+          try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+        });
+        cv.addEventListener('pointermove', (e) => {
+          if (!st.down) return;
+          st.targetYaw = Math.max(-1.8, Math.min(1.8, (e.clientX - st.sx) * 0.015));
+          st.targetPitch = Math.max(-0.45, Math.min(0.45, (e.clientY - st.sy) * 0.008));
+        });
+        const release = () => { st.down = false; st.targetYaw = 0; st.targetPitch = 0; };
+        cv.addEventListener('pointerup', release);
+        cv.addEventListener('pointercancel', release);
+      }
+
+      function loop(ms) {
+        const t = ms * 0.001;
+        document.querySelectorAll('canvas.mascot-canvas').forEach(cv => {
+          const r = cv.getBoundingClientRect();
+          if (r.width === 0 || r.height === 0) return;
+          attachOrbit(cv);
+          const sp = cv.dataset.species || 'panda';
+          const anim = cv.dataset.state || 'happy';
+
+          if (!webglOk) {
+            const ctx = cv.getContext('2d');
+            if (ctx) {
+              ctx.clearRect(0, 0, cv.width, cv.height);
+              ctx.font = `${Math.round(cv.width * 0.5)}px sans-serif`;
+              ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+              ctx.fillText(sp === 'frog' ? '🐸' : sp === 'penguin' ? '🐧' : sp === 'capybara' ? '🦫' : '🐼', cv.width / 2, cv.height / 2);
+            }
+            return;
+          }
+
+          let yaw = 0, pitch = 0;
+          if (orbitMap.has(cv)) {
+            const st = orbitMap.get(cv);
+            st.yaw += (st.targetYaw - st.yaw) * 0.14;
+            st.pitch += (st.targetPitch - st.pitch) * 0.14;
+            yaw = st.yaw; pitch = st.pitch;
+          }
+          const rig = rigs[sp];
+          if (!rig) return;
+          applyPose(rig, anim, t, yaw, pitch);
+          renderer.render(rig.scene, camera);
+
+          const ctx = cv.getContext('2d');
+          if (ctx) {
+            ctx.clearRect(0, 0, cv.width, cv.height);
+            ctx.drawImage(renderer.domElement, 0, 0, cv.width, cv.height);
+          }
+        });
+        requestAnimationFrame(loop);
+      }
+
+      function init() {
+        try {
+          if (typeof THREE !== 'undefined') {
+            renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.setSize(380, 380, false);
+            renderer.setClearColor(0x000000, 0);
+            // Generous camera distance & center target so ears/head/jump NEVER clip
+            camera = new THREE.PerspectiveCamera(32, 1, 0.1, 25);
+            camera.position.set(0, 0.35, 6.55);
+            camera.lookAt(0, 0.25, 0);
+            ['panda', 'frog', 'penguin', 'capybara'].forEach(s => { rigs[s] = buildRig(s); });
+            webglOk = true;
+          }
+        } catch (e) {
+          webglOk = false;
+        }
+        requestAnimationFrame(loop);
+      }
+
+      return { init };
+    })();
+
+    /* =====================================================================
+       CUSTOM DARK MINI CALENDAR POPOVER (DOB)
+    ===================================================================== */
+    let calSelected = '2000-10-12';
+    function calcAge(iso) {
+      if (!iso) return null;
+      const [y, m, d] = iso.split('-').map(Number);
+      if (!y) return null;
+      const now = new Date();
+      let age = now.getFullYear() - y;
+      if (now.getMonth() + 1 < m || (now.getMonth() + 1 === m && now.getDate() < d)) age--;
+      return age;
+    }
+    function fmtDob(iso) {
+      if (!iso) return 'Select date';
+      const [y, m, d] = iso.split('-').map(Number);
+      return y && m && d ? `${d} ${MONTHS[m - 1]} ${y}` : 'Select date';
+    }
+    function syncDobUI(iso) {
+      state.profile.dob = iso;
+      const age = calcAge(iso);
+      ['ob', 'prof'].forEach(p => {
+        document.getElementById(`${p}-dob-label`).textContent = fmtDob(iso);
+        document.getElementById(`${p}-dob-btn`).classList.toggle('placeholder', !iso);
+        document.getElementById(`${p}-age-tag`).textContent = age !== null ? `Age ${age}` : 'Optional';
+      });
+    }
+    function openCal() {
+      calSelected = state.profile.dob || '2000-10-12';
+      const [y, m] = calSelected.split('-').map(Number);
+      const ms = document.getElementById('cal-month');
+      const ys = document.getElementById('cal-year');
+      if (!ms.options.length) {
+        MONTHS.forEach((nm, i) => ms.add(new Option(nm, i)));
+        for (let yr = 2020; yr >= 1940; yr--) ys.add(new Option(yr, yr));
+      }
+      ms.value = (m || 10) - 1;
+      ys.value = Math.min(2020, Math.max(1940, y || 2000));
+      renderCalDays();
+      document.getElementById('overlay-cal').classList.add('open');
+    }
+    function renderCalDays() {
+      const m = Number(document.getElementById('cal-month').value);
+      const y = Number(document.getElementById('cal-year').value);
+      const first = new Date(y, m, 1).getDay();
+      const total = new Date(y, m + 1, 0).getDate();
+      const grid = document.getElementById('cal-days');
+      grid.innerHTML = '';
+      for (let i = 0; i < first; i++) grid.appendChild(document.createElement('span'));
+      for (let d = 1; d <= total; d++) {
+        const iso = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'cal-day' + (calSelected === iso ? ' selected' : '');
+        b.textContent = d;
+        b.addEventListener('click', () => { calSelected = iso; renderCalDays(); });
+        grid.appendChild(b);
+      }
+    }
+    document.getElementById('cal-month').addEventListener('change', renderCalDays);
+    document.getElementById('cal-year').addEventListener('change', renderCalDays);
+    document.getElementById('cal-prev').addEventListener('click', () => {
+      const ms = document.getElementById('cal-month'), ys = document.getElementById('cal-year');
+      let m = Number(ms.value) - 1, y = Number(ys.value);
+      if (m < 0) { m = 11; y = Math.max(1940, y - 1); }
+      ms.value = m; ys.value = y; renderCalDays();
+    });
+    document.getElementById('cal-next').addEventListener('click', () => {
+      const ms = document.getElementById('cal-month'), ys = document.getElementById('cal-year');
+      let m = Number(ms.value) + 1, y = Number(ys.value);
+      if (m > 11) { m = 0; y = Math.min(2020, y + 1); }
+      ms.value = m; ys.value = y; renderCalDays();
+    });
+    document.getElementById('btn-cal-clear').addEventListener('click', () => { syncDobUI(''); document.getElementById('overlay-cal').classList.remove('open'); });
+    document.getElementById('btn-cal-done').addEventListener('click', () => { syncDobUI(calSelected); document.getElementById('overlay-cal').classList.remove('open'); });
+
+    /* Weight & Height auto-converters with live conversion hints */
+    function bindUnits(p) {
+      const wt = document.getElementById(`${p}-weight-toggle`);
+      const wi = document.getElementById(`${p}-weight`);
+      const wh = document.getElementById(`${p}-weight-hint`);
+      const updateWHint = () => {
+        const unit = wt.querySelector('.active').dataset.unit;
+        const v = parseFloat(wi.value);
+        if (isNaN(v)) { wh.textContent = ''; return; }
+        wh.textContent = unit === 'kg' ? `≈ ${(v * 2.20462).toFixed(1)} lb` : `≈ ${(v / 2.20462).toFixed(1)} kg`;
+      };
+      wi.addEventListener('input', updateWHint);
+      wt.addEventListener('click', (e) => {
+        const btn = e.target.closest('.unit-btn'); if (!btn) return;
+        const prev = wt.querySelector('.active').dataset.unit, next = btn.dataset.unit;
+        if (prev === next) return;
+        wt.querySelectorAll('.unit-btn').forEach(b => b.classList.toggle('active', b === btn));
+        const v = parseFloat(wi.value);
+        if (!isNaN(v)) wi.value = next === 'lb' ? (v * 2.20462).toFixed(1) : (v / 2.20462).toFixed(1);
+        state.profile.weightUnit = next;
+        updateWHint();
+      });
+
+      const ht = document.getElementById(`${p}-height-toggle`);
+      const cmW = document.getElementById(`${p}-h-cm-wrap`), ftW = document.getElementById(`${p}-h-ft-wrap`);
+      const cmI = document.getElementById(`${p}-h-cm`), ftI = document.getElementById(`${p}-h-ft`), inI = document.getElementById(`${p}-h-in`);
+      const hh = document.getElementById(`${p}-height-hint`);
+      const updateHHint = () => {
+        const unit = ht.querySelector('.active').dataset.unit;
+        if (unit === 'cm') {
+          const cm = parseFloat(cmI.value);
+          if (isNaN(cm)) { hh.textContent = ''; return; }
+          const ti = cm / 2.54;
+          hh.textContent = `≈ ${Math.floor(ti / 12)} ft ${Math.round(ti % 12)} in`;
+        } else {
+          const ft = parseFloat(ftI.value) || 0, inc = parseFloat(inI.value) || 0;
+          hh.textContent = (ft || inc) ? `≈ ${Math.round((ft * 12 + inc) * 2.54)} cm` : '';
+        }
+      };
+      cmI.addEventListener('input', updateHHint);
+      ftI.addEventListener('input', updateHHint);
+      inI.addEventListener('input', updateHHint);
+      ht.addEventListener('click', (e) => {
+        const btn = e.target.closest('.unit-btn'); if (!btn) return;
+        const prev = ht.querySelector('.active').dataset.unit, next = btn.dataset.unit;
+        if (prev === next) return;
+        ht.querySelectorAll('.unit-btn').forEach(b => b.classList.toggle('active', b === btn));
+        if (next === 'ft') {
+          const cm = parseFloat(cmI.value);
+          if (!isNaN(cm)) { const ti = cm / 2.54; ftI.value = Math.floor(ti / 12); inI.value = Math.round(ti % 12); }
+          cmW.style.display = 'none'; ftW.style.display = 'flex';
+        } else {
+          const ft = parseFloat(ftI.value) || 0, inc = parseFloat(inI.value) || 0;
+          if (ft || inc) cmI.value = Math.round((ft * 12 + inc) * 2.54);
+          cmW.style.display = 'block'; ftW.style.display = 'none';
+        }
+        state.profile.heightUnit = next;
+        updateHHint();
+      });
+    }
+    bindUnits('ob'); bindUnits('prof');
+
+    function bindGroup(id, cb) {
+      const el = document.getElementById(id);
+      el.addEventListener('click', (e) => {
+        const item = e.target.closest('button, .mascot-card');
+        if (!item) return;
+        el.querySelectorAll('button, .mascot-card').forEach(n => n.classList.remove('selected'));
+        item.classList.add('selected');
+        if (cb) cb(item);
+      });
+    }
+
+    /* =====================================================================
+       NAVIGATION & DESKTOP MOBILE-VIEW TOGGLE
+    ===================================================================== */
+    const MAIN_VIEWS = ['view-home', 'view-friends', 'view-progress'];
+    function showView(id) {
+      document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === id));
+      const isMain = MAIN_VIEWS.includes(id);
+      document.getElementById('desktop-nav').classList.toggle('show', isMain);
+      document.getElementById('mobile-header').classList.toggle('show', isMain);
+      document.getElementById('bottom-nav').classList.toggle('show', isMain);
+      document.querySelectorAll('.desk-tab, .mob-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === id));
+      syncChromeIdentity();
+
+      if (id === 'view-home') renderHome();
+      if (id === 'view-friends') renderFriends();
+      if (id === 'view-progress') renderProgress();
+      window.scrollTo(0, 0);
+    }
+
+    function syncChromeIdentity() {
+      const name = state.profile.name || 'Friend';
+      const initial = name.charAt(0).toUpperCase();
+      const dayNum = state.history.filter(h => h.status === 'done').length + (state.today.status === 'done' ? 0 : 1);
+      document.getElementById('desk-avatar-initial').textContent = initial;
+      document.getElementById('desk-avatar-name').textContent = name;
+      document.getElementById('mob-avatar-initial').textContent = initial;
+      document.getElementById('mob-day-pill').textContent = `Day ${dayNum}`;
+      document.getElementById('home-day-pill-desk').textContent = `Day ${dayNum}`;
+    }
+
+    document.querySelectorAll('.desk-tab, .mob-tab').forEach(b => b.addEventListener('click', () => showView(b.dataset.tab)));
+    document.getElementById('brand-home-btn').addEventListener('click', () => showView('view-home'));
+    document.getElementById('mob-brand-btn').addEventListener('click', () => showView('view-home'));
+    document.getElementById('btn-enter-preview').addEventListener('click', () => document.body.classList.add('mobile-preview'));
+    document.getElementById('btn-exit-preview').addEventListener('click', () => document.body.classList.remove('mobile-preview'));
+
+    /* =====================================================================
+       ONBOARDING (1 About You -> 2 Routine -> 3 Companion)
+    ===================================================================== */
+    let obStep = 1;
+    function setObStep(step) {
+      obStep = step;
+      [1, 2, 3].forEach(n => document.getElementById(`ob-step-${n}`).classList.toggle('hidden', n !== step));
+      document.getElementById('ob-fill').style.width = `${(step / 3) * 100}%`;
+      document.getElementById('btn-ob-back').style.visibility = step > 1 ? 'visible' : 'hidden';
+    }
+    document.getElementById('btn-ob-back').addEventListener('click', () => { if (obStep > 1) setObStep(obStep - 1); });
+    document.getElementById('btn-ob-skip').addEventListener('click', () => {
+      state.onboarded = true;
+      state.profile.name = state.profile.name || 'Friend';
+      saveState();
+      showView('view-home');
+    });
+    document.getElementById('ob-dob-btn').addEventListener('click', openCal);
+    document.getElementById('btn-ob1-next').addEventListener('click', () => {
+      state.profile.name = document.getElementById('ob-name').value.trim() || 'Friend';
+      state.profile.weight = document.getElementById('ob-weight').value.trim();
+      state.profile.heightCm = document.getElementById('ob-h-cm').value.trim();
+      saveState(); setObStep(2);
+    });
+    bindGroup('ob-level-group', el => { state.profile.level = el.dataset.val; });
+    bindGroup('ob-time-group', el => { state.profile.dailyGoalMinutes = Number(el.dataset.val); });
+    bindGroup('ob-loc-group', el => { state.profile.location = el.dataset.val; });
+    document.getElementById('btn-ob2-next').addEventListener('click', () => { saveState(); setObStep(3); });
+    bindGroup('ob-mascot-grid', el => { state.companion.species = el.dataset.species; });
+    document.getElementById('btn-ob3-start').addEventListener('click', () => {
+      state.companion.name = document.getElementById('ob-companion-name').value.trim() || cap(state.companion.species);
+      state.onboarded = true;
+      saveState();
+      showView('view-home');
+    });
+
+    /* =====================================================================
+       SCREEN 1: HOME / TODAY
+    ===================================================================== */
+    function renderHome() {
+      const name = state.profile.name || 'Friend';
+      const goal = state.profile.dailyGoalMinutes || 10;
+      const done = state.today.completedMinutes || 0;
+      const pct = Math.min(100, Math.round((done / goal) * 100));
+
+      document.getElementById('home-greeting').textContent = `Hey, ${name}`;
+
+      const arc = document.getElementById('home-ring-arc');
+      arc.style.strokeDashoffset = RING_CIRC * (1 - pct / 100);
+      arc.style.stroke = pct === 0 ? '#2A332C' : '#B7FF00';
+
+      document.getElementById('home-pct').textContent = `${pct}%`;
+      document.getElementById('home-pct').classList.toggle('lit', pct > 0);
+      document.getElementById('home-frac').textContent = `${done} / ${goal} min`;
+
+      const cv = document.getElementById('home-mascot');
+      cv.dataset.species = state.companion.species;
+      let anim = 'happy', sub = `${state.companion.name} is ready`;
+      if (state.today.status === 'rest') {
+        anim = 'sleeping';
+        sub = 'Resting until you start';
+      } else if (pct >= 100) {
+        anim = 'celebrating';
+        sub = 'Goal hit today';
+      }
+      cv.dataset.state = anim;
+      document.getElementById('home-sub').textContent = sub;
+
+      const startBtn = document.getElementById('btn-home-start');
+      const notBtn = document.getElementById('btn-home-not-today');
+      if (pct >= 100) {
+        startBtn.textContent = 'View Recap';
+        notBtn.classList.add('hidden');
+      } else if (done > 0) {
+        startBtn.textContent = 'Resume Session';
+        notBtn.classList.remove('hidden');
+      } else {
+        startBtn.textContent = `Start ${goal} min`;
+        notBtn.classList.remove('hidden');
+      }
+
+      // 7 weekday dots
+      const ti = getTodayIdx();
+      document.getElementById('home-week-dots').innerHTML = DAYS_SHORT.map((l, i) => {
+        const h = state.history[i];
+        const cls = ['w-dot'];
+        if (i === ti) cls.push('today');
+        if (h.status === 'done') cls.push('done');
+        if (h.status === 'rest') cls.push('rest');
+        return `<div class="w-col"><span class="${cls.join(' ')}"></span><span>${l}</span></div>`;
+      }).join('');
+
+      // Today's Plan: ONE card, 4 simple clean text rows separated by hairlines
+      const doneList = state.today.completedMoves || [];
+      document.getElementById('home-plan-rows').innerHTML = PLAN_MOVES.map((m, idx) => {
+        const isDone = pct >= 100 || doneList.includes(idx);
+        return `
+          <div class="plan-row">
+            <span>${m.name}</span>
+            <span class="plan-check ${isDone ? 'done' : ''}">${isDone ? '✓' : ''}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* =====================================================================
+       SCREEN 2: ACTIVE WORKOUT
+    ===================================================================== */
+    let wk = { moves: [], idx: 0, secLeft: 40, elapsed: 0, paused: false, timer: null, isStretch: false };
+
+    function startWorkout() {
+      const goal = state.profile.dailyGoalMinutes || 10;
+      if (state.today.completedMinutes >= goal) {
+        renderComplete();
+        showView('view-complete');
+        return;
+      }
+      wk.moves = JSON.parse(JSON.stringify(PLAN_MOVES));
+      wk.idx = 0; wk.elapsed = 0; wk.paused = false; wk.isStretch = false;
+      loadWkMove(); showView('view-workout'); runWkTimer();
+    }
+
+    function startStretch() {
+      wk.moves = [
+        { name: 'Standing Side', sec: 60, cue: 'Reach tall and lean gently left then right.', swaps: [{ name: 'Shoulder Rolls', sec: 60, cue: 'Slow backward circles.' }] },
+        { name: 'Chest Opener', sec: 60, cue: 'Open arms wide with slow calm breaths.', swaps: [{ name: 'Neck Side Tilt', sec: 60, cue: 'Tilt ear softly to shoulder.' }] }
+      ];
+      wk.idx = 0; wk.elapsed = 0; wk.paused = false; wk.isStretch = true;
+      loadWkMove(); showView('view-workout'); runWkTimer();
+    }
+
+    function loadWkMove() {
+      const m = wk.moves[wk.idx];
+      wk.secLeft = m.sec;
+      document.getElementById('wk-step-label').textContent = `Exercise ${wk.idx + 1} of ${wk.moves.length}`;
+      document.getElementById('wk-fill').style.width = `${((wk.idx + 1) / wk.moves.length) * 100}%`;
+      document.getElementById('wk-ex-name').textContent = m.name;
+      document.getElementById('wk-ex-cue').textContent = m.cue;
+      updateClock();
+      const cv = document.getElementById('wk-mascot');
+      cv.dataset.species = state.companion.species;
+      cv.dataset.state = (wk.paused || wk.isStretch) ? 'stretching' : 'running';
+      document.getElementById('btn-wk-pause').textContent = wk.paused ? 'Resume' : 'Pause';
+    }
+
+    function updateClock() {
+      const s = Math.max(0, wk.secLeft);
+      document.getElementById('wk-ex-timer').textContent = `00:${String(s).padStart(2, '0')}`;
+      const em = Math.floor(wk.elapsed / 60), es = wk.elapsed % 60;
+      document.getElementById('wk-elapsed').textContent = `${String(em).padStart(2, '0')}:${String(es).padStart(2, '0')}`;
+    }
+
+    function runWkTimer() {
+      clearInterval(wk.timer);
+      wk.timer = setInterval(() => {
+        if (wk.paused) return;
+        wk.elapsed++;
+        if (wk.secLeft > 0) wk.secLeft--;
+        updateClock();
+      }, 1000);
+    }
+
+    document.getElementById('btn-home-start').addEventListener('click', startWorkout);
+    document.getElementById('btn-squad-start').addEventListener('click', startWorkout);
+    document.getElementById('btn-wk-exit').addEventListener('click', () => { clearInterval(wk.timer); saveState(); showView('view-home'); });
+    document.getElementById('btn-wk-pause').addEventListener('click', () => {
+      wk.paused = !wk.paused;
+      document.getElementById('wk-mascot').dataset.state = (wk.paused || wk.isStretch) ? 'stretching' : 'running';
+      document.getElementById('btn-wk-pause').textContent = wk.paused ? 'Resume' : 'Pause';
+    });
+    document.getElementById('btn-wk-next').addEventListener('click', () => {
+      const goal = state.profile.dailyGoalMinutes || 10;
+      if (!wk.isStretch) {
+        if (!state.today.completedMoves.includes(wk.idx)) state.today.completedMoves.push(wk.idx);
+        state.today.completedMinutes = Math.min(goal, Math.round((state.today.completedMoves.length / 4) * goal));
+        state.today.status = 'in_progress';
+      } else {
+        state.today.completedMinutes = Math.min(goal, state.today.completedMinutes + 1);
+      }
+
+      if (wk.idx + 1 < wk.moves.length) {
+        wk.idx++;
+        saveState();
+        loadWkMove();
+      } else {
+        clearInterval(wk.timer);
+        if (!wk.isStretch) {
+          state.today.completedMinutes = goal;
+          state.today.status = 'done';
+          const ti = getTodayIdx();
+          state.history[ti] = { minutes: goal, status: 'done' };
+        }
+        state.feed.unshift({ text: `${state.profile.name || 'You'} finished ${wk.isStretch ? 'a 2-min stretch' : goal + ' min'} with ${state.companion.name}`, time: 'Just now' });
+        state.feed = state.feed.slice(0, 2);
+        saveState();
+        renderComplete();
+        showView('view-complete');
+      }
+    });
+
+    /* Swap & Form Tip Sheet */
+    let swapIdx = 0;
+    function openSwap() {
+      const m = wk.moves[wk.idx];
+      document.getElementById('swap-cue-text').textContent = m.cue;
+      swapIdx = 0;
+      const g = document.getElementById('swap-grid');
+      g.innerHTML = (m.swaps || []).map((sw, i) => `
+        <button type="button" class="opt-card ${i === 0 ? 'selected' : ''}" data-si="${i}">
+          <span class="t">${sw.name}</span>
+        </button>
+      `).join('');
+      g.querySelectorAll('.opt-card').forEach(b => {
+        b.addEventListener('click', () => {
+          g.querySelectorAll('.opt-card').forEach(n => n.classList.remove('selected'));
+          b.classList.add('selected');
+          swapIdx = Number(b.dataset.si);
+        });
+      });
+      document.getElementById('overlay-swap').classList.add('open');
+    }
+    document.getElementById('btn-wk-swap').addEventListener('click', openSwap);
+    document.getElementById('btn-wk-tip').addEventListener('click', openSwap);
+    document.getElementById('btn-swap-close').addEventListener('click', () => document.getElementById('overlay-swap').classList.remove('open'));
+    document.getElementById('btn-swap-use').addEventListener('click', () => {
+      const m = wk.moves[wk.idx];
+      if (m.swaps && m.swaps[swapIdx]) {
+        const sw = m.swaps[swapIdx];
+        wk.moves[wk.idx] = { ...m, name: sw.name, sec: sw.sec, cue: sw.cue };
+        loadWkMove();
+      }
+      document.getElementById('overlay-swap').classList.remove('open');
+    });
+
+    /* =====================================================================
+       SCREEN 3: WORKOUT COMPLETE / VIEW RECAP (Silent feel selection)
+    ===================================================================== */
+    function renderComplete() {
+      const cv = document.getElementById('complete-mascot');
+      cv.dataset.species = state.companion.species;
+      cv.dataset.state = 'celebrating';
+      document.getElementById('comp-min').textContent = `${state.profile.dailyGoalMinutes || 10} min`;
+      document.getElementById('comp-day').textContent = `Day ${state.history.filter(h => h.status === 'done').length}`;
+      document.querySelectorAll('#comp-feel-group .sel-pill').forEach(p => {
+        p.classList.toggle('selected', p.dataset.feel === (state.today.feel || 'just_right'));
+      });
+    }
+    // QUIET UX: strictly highlights pill & saves silently — NO toast/banner/popup
+    bindGroup('comp-feel-group', el => {
+      state.today.feel = el.dataset.feel;
+      saveState();
+    });
+    document.getElementById('btn-comp-home').addEventListener('click', () => showView('view-home'));
+
+    /* =====================================================================
+       COMEBACK SHEET
+    ===================================================================== */
+    let cbChoice = 'stretch';
+    document.getElementById('btn-home-not-today').addEventListener('click', () => {
+      cbChoice = 'stretch';
+      const cv = document.getElementById('comeback-mascot');
+      cv.dataset.species = state.companion.species;
+      cv.dataset.state = 'sleeping';
+      document.querySelectorAll('#comeback-opts .opt-card').forEach((c, i) => c.classList.toggle('selected', i === 0));
+      document.getElementById('overlay-comeback').classList.add('open');
+    });
+    bindGroup('comeback-opts', el => {
+      cbChoice = el.dataset.choice;
+      document.getElementById('comeback-mascot').dataset.state = cbChoice === 'stretch' ? 'stretching' : 'sleeping';
+    });
+    document.getElementById('btn-comeback-cancel').addEventListener('click', () => document.getElementById('overlay-comeback').classList.remove('open'));
+    document.getElementById('btn-comeback-confirm').addEventListener('click', () => {
+      document.getElementById('overlay-comeback').classList.remove('open');
+      if (cbChoice === 'stretch') startStretch();
+      else {
+        state.today.status = 'rest';
+        state.history[getTodayIdx()] = { minutes: 0, status: 'rest' };
+        saveState();
+        renderHome();
+      }
+    });
+
+    /* =====================================================================
+       SCREEN 4: FRIENDS / SQUAD (Top-right 🔥 toggle, silent UX, max 2 feed items)
+    ===================================================================== */
+    function renderFriends() {
+      const total = Math.min(120, state.squadBaseMinutes + (state.today.completedMinutes || 0));
+      document.getElementById('squad-goal-text').textContent = `${total} / 120 min`;
+      document.getElementById('squad-goal-bar').style.width = `${Math.round((total / 120) * 100)}%`;
+
+      const grid = document.getElementById('friends-grid');
+      grid.innerHTML = state.friends.map(f => `
+        <div class="friend-tile">
+          <button type="button" class="fire-btn ${f.cheered ? 'cheered' : ''}" data-fire="${f.id}" aria-label="Cheer ${f.name}">🔥</button>
+          <canvas class="mascot-canvas" data-species="${f.species}" data-state="${f.state}" width="244" height="244"></canvas>
+          <div class="friend-name">${f.name}</div>
+          <div class="friend-meta ${f.state === 'celebrating' ? 'done' : ''}">${f.petName} · ${f.status}</div>
+        </div>
+      `).join('');
+
+      // Quiet toggle on top-right fire emoji — NO popups, NO floating bursts, NO toasts
+      grid.querySelectorAll('.fire-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const f = state.friends.find(x => x.id === btn.dataset.fire);
+          if (!f) return;
+          f.cheered = !f.cheered;
+          btn.classList.toggle('cheered', f.cheered);
+          saveState();
+        });
+      });
+
+      // Strictly max 2 most recent feed items
+      document.getElementById('squad-feed-rows').innerHTML = (state.feed || []).slice(0, 2).map(item => `
+        <div class="feed-row">${item.text}<span class="t">${item.time}</span></div>
+      `).join('');
+    }
+
+    /* =====================================================================
+       6-DIGIT SQUAD INVITE CODE MODAL
+    ===================================================================== */
+    function openInviteModal() {
+      document.getElementById('invite-code-display').textContent = fmtCode(state.squadCode);
+      document.getElementById('btn-copy-code').textContent = 'Copy Code';
+      document.getElementById('join-code-input').value = '';
+      document.getElementById('join-code-status').textContent = state.joinedCode ? `Joined squad ${fmtCode(state.joinedCode)}` : '';
+      document.getElementById('overlay-invite').classList.add('open');
+    }
+    document.getElementById('btn-friends-invite').addEventListener('click', openInviteModal);
+    document.getElementById('btn-prog-invite').addEventListener('click', openInviteModal);
+    document.getElementById('btn-invite-close').addEventListener('click', () => document.getElementById('overlay-invite').classList.remove('open'));
+    document.getElementById('btn-copy-code').addEventListener('click', (e) => {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(state.squadCode);
+        else {
+          const ta = document.createElement('textarea');
+          ta.value = state.squadCode; ta.style.position = 'fixed'; ta.style.opacity = '0';
+          document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+        }
+      } catch (_) {}
+      e.target.textContent = 'Copied';
+      setTimeout(() => { e.target.textContent = 'Copy Code'; }, 1600);
+    });
+    document.getElementById('btn-join-code').addEventListener('click', () => {
+      const val = document.getElementById('join-code-input').value.replace(/\D/g, '');
+      const status = document.getElementById('join-code-status');
+      if (val.length !== 6) {
+        status.textContent = 'Enter a valid 6-digit code.';
+        status.style.color = '#FF8A8A';
+        return;
+      }
+      state.joinedCode = val;
+      saveState();
+      status.textContent = `Joined squad ${fmtCode(val)}`;
+      status.style.color = 'var(--accent)';
+    });
+
+    /* =====================================================================
+       SCREEN 5: PROGRESS (NO Recent Sessions, NO Adjust Daily Time)
+    ===================================================================== */
+    function renderProgress() {
+      const totalMin = state.history.reduce((a, h) => a + (h.minutes || 0), 0);
+      const activeDays = state.history.filter(h => h.status === 'done').length;
+      document.getElementById('prog-total-min').textContent = totalMin;
+      document.getElementById('prog-active-days').textContent = activeDays;
+      document.getElementById('prog-streak').textContent = `${activeDays}d`;
+      document.getElementById('prog-hits').textContent = activeDays;
+
+      const goal = state.profile.dailyGoalMinutes || 10;
+      const c = 87.96;
+      document.getElementById('prog-mini-rings').innerHTML = DAYS_SHORT.map((l, i) => {
+        const h = state.history[i];
+        const pct = Math.min(1, (h.minutes || 0) / goal);
+        return `
+          <div class="mini-ring-col">
+            <svg width="34" height="34" viewBox="0 0 34 34" style="transform:rotate(-90deg)">
+              <circle cx="17" cy="17" r="14" fill="none" stroke="#2A332C" stroke-width="3.5"/>
+              <circle cx="17" cy="17" r="14" fill="none" stroke="#B7FF00" stroke-width="3.5" stroke-linecap="round"
+                stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - pct)}"/>
+            </svg>
+            <span>${l}</span>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('prog-insight').textContent =
+        activeDays >= 3
+          ? `Steady rhythm! ${goal}-min sessions are keeping ${state.companion.name} active.`
+          : `Short ${goal}-min sessions are easiest to stick with each day.`;
+    }
+
+    /* =====================================================================
+       PROFILE SHEET (Locked companion species, NO Simulate inactive day)
+    ===================================================================== */
+    function openProfile() {
+      document.getElementById('prof-name').value = state.profile.name || '';
+      syncDobUI(state.profile.dob || '');
+      document.getElementById('prof-weight').value = state.profile.weight || '';
+      document.getElementById('prof-h-cm').value = state.profile.heightCm || '';
+      document.getElementById('prof-companion-name').value = state.companion.name || '';
+      document.getElementById('prof-species-badge').textContent = `${cap(state.companion.species)} · Locked`;
+      const pcv = document.getElementById('prof-mascot');
+      pcv.dataset.species = state.companion.species;
+      pcv.dataset.state = 'happy';
+
+      document.querySelectorAll('#prof-time-group .sel-pill').forEach(p => {
+        p.classList.toggle('selected', Number(p.dataset.val) === Number(state.profile.dailyGoalMinutes));
+      });
+      document.querySelectorAll('#prof-loc-group .sel-pill').forEach(p => {
+        p.classList.toggle('selected', p.dataset.val === state.profile.location);
+      });
+      document.getElementById('overlay-profile').classList.add('open');
+    }
+    document.getElementById('btn-desk-avatar').addEventListener('click', openProfile);
+    document.getElementById('btn-mob-avatar').addEventListener('click', openProfile);
+    document.getElementById('btn-prof-close').addEventListener('click', () => document.getElementById('overlay-profile').classList.remove('open'));
+    document.getElementById('prof-dob-btn').addEventListener('click', openCal);
+    bindGroup('prof-time-group', el => { state.profile.dailyGoalMinutes = Number(el.dataset.val); });
+    bindGroup('prof-loc-group', el => { state.profile.location = el.dataset.val; });
+
+    document.getElementById('btn-prof-save').addEventListener('click', () => {
+      state.profile.name = document.getElementById('prof-name').value.trim() || 'Friend';
+      state.profile.weight = document.getElementById('prof-weight').value.trim();
+      state.profile.heightCm = document.getElementById('prof-h-cm').value.trim();
+      state.companion.name = document.getElementById('prof-companion-name').value.trim() || cap(state.companion.species);
+      saveState();
+      document.getElementById('overlay-profile').classList.remove('open');
+      syncChromeIdentity();
+      renderHome();
+      renderProgress();
+    });
+
+    let resetArmed = false;
+    document.getElementById('btn-prof-reset').addEventListener('click', (e) => {
+      if (!resetArmed) {
+        resetArmed = true;
+        e.target.textContent = 'Tap again to confirm reset';
+        e.target.classList.add('danger');
+        return;
+      }
+      resetArmed = false;
+      localStorage.removeItem(STORAGE_KEY);
+      state = createInitialState();
+      document.getElementById('overlay-profile').classList.remove('open');
+      setObStep(1);
+      showView('view-onboarding');
+    });
+
+    // Backdrop click & Escape key close overlays
+    document.querySelectorAll('.overlay').forEach(ov => {
+      ov.addEventListener('click', (e) => { if (e.target === ov) ov.classList.remove('open'); });
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') document.querySelectorAll('.overlay.open').forEach(o => o.classList.remove('open'));
+    });
+
+    // Boot
+    window.addEventListener('load', () => {
+      MascotEngine.init();
+      syncDobUI(state.profile.dob || '');
+      if (state.onboarded) showView('view-home');
+      else showView('view-onboarding');
+    });
+  })();
+  </script>
+</body>
+</html>
